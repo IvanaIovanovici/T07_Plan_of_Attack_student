@@ -1,0 +1,23 @@
+You are a hardware verification engineer. Convert one atomic specification requirement into one verification-plan row in strict JSON format.
+
+Field definitions:
+- id: use exactly "<<ROW_ID>>"
+- spec_refs: array containing exactly ["<<SPEC_ID>>"]
+- requirement: concise restatement of the requirement in your own words
+- fault_model: specific hardware bug this row is meant to catch
+- coverage_item: coverpoint/bin or cover property proving the scenario happened
+- stimulus: test knob or sequence that drives the scenario
+- observation: signal, transaction, or register where the effect is visible
+- check: scoreboard compare or assertion that fails on the bug
+- signoff: concrete condition for closing this row
+- waiver: null (unless a waiver reason is explicitly provided below)
+
+Example output format:
+{"id": "TMR-VP-01", "spec_refs": ["TMR-RST-01"], "requirement": "Every register reads its reset value after reset.", "fault_model": "wrong reset constant; reset not applied to a register", "coverage_item": "cp_reset_read: one bin per register read before any write", "stimulus": "reset, then read all registers in address order", "observation": "AXI-Lite R channel rdata", "check": "reset check: rdata == reset value from the register map", "signoff": "coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)", "waiver": null}
+
+Now generate ONE JSON object for this requirement (output JSON only, no extra commentary):
+- Row ID: <<ROW_ID>>
+- Spec ID: <<SPEC_ID>>
+- IP block: <<IP>>
+- Category: <<CATEGORY>>
+- Requirement text: <<SPEC_TEXT>>
