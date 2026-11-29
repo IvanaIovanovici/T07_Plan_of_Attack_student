@@ -289,3 +289,129 @@ All seven tests passed before the feature branch
 integration was initiated.
 
 ---
+
+## AI-006 - Basic Traceability Matrix Generator
+
+**Date:** 29.11.2026  
+**Task:** M1.05 - Basic Traceability Matrix Generator
+
+### Prompt
+
+Implementează un generator de bază al matricei de
+trasabilitate în Python, care să asocieze cerințele
+hardware cu rândurile planului de verificare utilizând
+câmpurile id și spec_refs.
+
+Reutilizează funcția read_jsonl() implementată anterior.
+Generatorul trebuie să suporte relații many-to-many,
+să păstreze cerințele fără rânduri de verificare asociate
+și să permită exportarea matricei într-un fișier CSV.
+
+Nu modifica schemele JSON și validatorul furnizate de
+profesoară. Explică fiecare linie de cod și propune
+teste unitare pentru verificarea funcționalității.
+
+### AI Contribution
+
+The AI provided the initial implementation of the
+traceability matrix generator, including:
+
+- Requirement initialization.
+- Requirement-to-verification-row mapping.
+- Many-to-many relationship handling.
+- Preservation of requirements without associated rows.
+- CSV file generation.
+- Integration with the existing JSONL reader.
+- Automated unit tests.
+
+### Files
+
+- traceability/matrix_generator.py
+- tests/test_matrix_generator.py
+
+### Implemented Functions
+
+| Function | Purpose |
+| --- | --- |
+| build_matrix() | Build the traceability matrix |
+| export_matrix_csv() | Export the matrix to a CSV file |
+| generate_matrix() | Integrate JSONL reading, mapping and CSV export |
+
+### Implemented Tests
+
+| Test | Purpose |
+| --- | --- |
+| test_single_mapping | Verify a single mapping |
+| test_multiple_rows_per_requirement | Verify multiple rows per requirement |
+| test_multiple_requirements_per_row | Verify multiple requirements per row |
+| test_uncovered_requirement | Preserve requirements without associated rows |
+| test_empty_requirements | Handle an empty requirement list |
+| test_empty_verification_rows | Handle an empty verification-row list |
+| test_unknown_reference | Verify unknown reference handling |
+| test_export_matrix_csv | Verify CSV output content |
+| test_generate_matrix | Verify component integration |
+
+### Verification
+
+The build_matrix() function was initially tested manually
+using two requirements and one verification-plan row.
+
+The resulting matrix was:
+
+    {
+        "TMR-RST-01": ["TMR-VP-01"],
+        "TMR-FUNC-01": []
+    }
+
+The result confirmed that requirements without associated
+verification rows were preserved correctly.
+
+Component test command:
+
+    python -m pytest tests/test_matrix_generator.py -v
+
+Actual results:
+
+- Total tests: 9
+- Passed: 9
+- Failed: 0
+- Execution time: 0.20 seconds
+
+Full project test command:
+
+    python -m pytest -v
+
+Actual results:
+
+- Total tests: 16
+- Passed: 16
+- Failed: 0
+- Execution time: 0.20 seconds
+
+### Critical Evaluation
+
+A Python dictionary was selected to represent the
+traceability matrix because it provides a simple mapping
+between requirement identifiers and verification rows.
+
+The CSV format was selected to provide a readable
+and accessible output file.
+
+The existing JSONL reader was reused to avoid
+duplicating file-processing functionality.
+
+Temporary files were used for automated testing to
+preserve the original project inputs.
+
+Unknown requirement references are currently ignored
+by the basic implementation.
+
+Advanced reference validation, duplicate detection,
+waiver handling and coverage metrics are deferred
+to later development stages.
+
+The current implementation establishes structural
+traceability without evaluating verification-row
+acceptance or actual requirement coverage.
+
+---
