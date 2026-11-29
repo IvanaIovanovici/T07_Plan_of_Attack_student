@@ -415,3 +415,150 @@ traceability without evaluating verification-row
 acceptance or actual requirement coverage.
 
 ---
+
+## AI-007 - Basic Uncovered Requirement Report
+
+**Date:** 29.11.2026  
+**Task:** M1.06 - Basic Uncovered Requirement Report
+
+### Prompt
+
+Implementează o componentă Python pentru identificarea
+și raportarea cerințelor hardware care nu au rânduri
+de verificare asociate.
+
+Reutilizează funcțiile read_jsonl() și build_matrix()
+implementate anterior, fără a duplica funcționalitățile
+existente.
+
+Componenta trebuie să îndeplinească următoarele cerințe:
+
+- Să identifice cerințele fără rânduri de verificare asociate.
+- Să returneze o listă cu identificatorii acestor cerințe.
+- Să permită exportarea raportului într-un fișier CSV.
+- Să gestioneze situațiile în care toate cerințele au
+  rânduri asociate sau matricea este goală.
+- Să permită integrarea cu celelalte componente.
+
+Explică fiecare linie de cod și realizează un set de
+teste unitare utilizând pytest pentru verificarea
+funcționalității și a integrării componentelor.
+
+Nu modifica schemele JSON și validatorul furnizate
+de profesoară.
+
+### AI Contribution
+
+The AI provided the initial implementation of the
+uncovered requirement report generator, including:
+
+- Identification of requirements without associated
+  verification-plan rows.
+- Handling of empty traceability matrices.
+- CSV report generation.
+- Integration with the existing JSONL reader.
+- Integration with the traceability matrix generator.
+- Automated unit tests.
+- Line-by-line explanation of the implementation.
+
+### Files
+
+- traceability/uncovered_report.py
+- tests/test_uncovered_report.py
+
+### Implemented Functions
+
+| Function | Purpose |
+| --- | --- |
+| find_uncovered_requirements() | Identify requirements without associated rows |
+| export_uncovered_csv() | Export uncovered requirements to a CSV file |
+| generate_uncovered_report() | Coordinate JSONL reading, matrix generation and report export |
+
+### Implemented Tests
+
+| Test | Purpose |
+| --- | --- |
+| test_single_uncovered_requirement | Identify one uncovered requirement |
+| test_multiple_uncovered_requirements | Identify multiple uncovered requirements |
+| test_all_requirements_associated | Handle fully associated requirements |
+| test_all_requirements_uncovered | Handle requirements without associations |
+| test_empty_matrix | Handle an empty traceability matrix |
+| test_export_uncovered_csv | Verify CSV report content |
+| test_export_empty_uncovered_csv | Verify an empty report |
+| test_generate_uncovered_report | Verify component integration |
+
+### Verification
+
+The implementation was initially tested manually
+using two different traceability matrices.
+
+The first test contained both associated and
+unassociated requirements.
+
+Result:
+
+    ['TMR-FUNC-01', 'SKB-FUNC-01']
+
+The second test contained only requirements with
+associated verification rows.
+
+Result:
+
+    []
+
+Both manual tests returned the expected results.
+
+Component test command:
+
+    python -m pytest tests/test_uncovered_report.py -v
+
+Actual results:
+
+- Total tests: 8
+- Passed: 8
+- Failed: 0
+- Execution time: 0.15 seconds
+
+Full project test command:
+
+    python -m pytest -v
+
+Actual results:
+
+- Total tests: 24
+- Passed: 24
+- Failed: 0
+- Execution time: 0.26 seconds
+
+The full test suite confirmed that the uncovered
+requirement report works without introducing regressions
+in the JSONL reader or traceability matrix generator.
+
+### Critical Evaluation
+
+The existing read_jsonl() and build_matrix() functions
+were reused to avoid code duplication and maintain
+a modular project structure.
+
+The CSV format was selected to maintain consistency
+with the traceability matrix output.
+
+Temporary files were used during automated testing
+to preserve the original project inputs.
+
+The implementation was tested using normal inputs,
+empty inputs and different requirement association
+scenarios.
+
+The current implementation identifies uncovered
+requirements based exclusively on the absence of
+associated verification-plan rows.
+
+Waiver handling, verification-row acceptance status
+and advanced coverage metrics are deferred to later
+development stages.
+
+Structural traceability does not necessarily indicate
+that a requirement has been successfully verified.
+
+---
