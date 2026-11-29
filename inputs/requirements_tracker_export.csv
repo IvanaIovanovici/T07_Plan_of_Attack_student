@@ -1,0 +1,26 @@
+Key;Component;Summary;Status;Owner;Updated;Comment
+REQ-125;SKB-Stream;VALID stable until READY;Approved;Elena;2026-05-28;
+REQ-142;SKB-Stream;Depth configurable 2/4/8 via parameter;Rejected;Radu;2026-05-14;not for 1.0
+REQ-132;SKB-Stream;m_valid low in reset;Approved;Radu;2026-04-26;
+REQ-106;TMR-Lite;Expiry sets IRQ_STAT.EXPIRE;Approved;Mihai;2026-04-17;
+REQ-102;TMR-Lite;Counter loads LOAD on enable rising edge;Approved;Ioana;2026-05-11;
+REQ-130;SKB-Stream;LAST follows its beat;Approved;Mihai;2026-05-24;
+REQ-108;TMR-Lite;One-shot stops at 0, STATUS.IDLE=1;Approved;Ioana;2026-06-28;
+REQ-109;TMR-Lite;irq = OR(IRQ_STAT & IRQ_EN);Approved;Mihai;2026-04-17;
+REQ-123;TMR-Lite;All regs at reset value during reset;Approved;Ioana;2026-05-27;
+REQ-110;TMR-Lite;IRQ_STAT is W1C;Approved;Ioana;2026-05-23;
+REQ-114;TMR-Lite;RO writes ignored, OKAY;Approved;Ioana;2026-04-28;
+REQ-117;TMR-Lite;Holes -> SLVERR;Approved;Ioana;2026-05-13;
+REQ-107;TMR-Lite;Periodic mode reloads;Approved;Mihai;2026-04-28;
+REQ-141;TMR-Lite;Capture mode (latch COUNT on external event);Rejected;Andrei;2026-05-02;v2 wish list
+REQ-120;TMR-Lite;WSTRB honoured;Approved;Radu;2026-06-11;
+REQ-103;TMR-Lite;No prescaler -> -1 every clk;Approved;Radu;2026-05-28;
+REQ-145;TMR-Lite;COUNT reads LOAD while disabled;Proposed;Andrei;2026-06-20;not reviewed
+REQ-144;TMR-Lite;Interrupt status bits cleared by writing one;Duplicate;Mihai;2026-06-02;dup of REQ-110
+REQ-111;TMR-Lite;HW set beats SW clear (same cycle);Approved;Radu;2026-06-19;
+REQ-139;SKB-Stream;Not full -> s_ready high;Approved;Elena;2026-05-21;
+REQ-104;TMR-Lite;Prescaler: count every DIV cycles;Needs clarification;Ioana;2026-04-12;DIV or DIV+1? (Mihai)
+REQ-127;SKB-Stream;DATA/LAST stable during stall;Approved;Elena;2026-05-17;
+REQ-134;SKB-Stream;Full -> s_ready low;Approved;Ioana;2026-05-14;
+REQ-128;SKB-Stream;No loss / dup / reorder;Approved;Ioana;2026-04-28;
+REQ-136;SKB-Stream;Empty buffer: out next cycle;Approved;Mihai;2026-04-12;Elena: implementation detail?
