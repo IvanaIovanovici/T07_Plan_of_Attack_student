@@ -1,0 +1,26 @@
+tracker_id,spec_id,ip,category,scope_status,waiver_required,reason
+REQ-102,TMR-FUNC-102,TMR,function,included,yes,Counter loading requires the missing counter core
+REQ-103,TMR-TIM-103,TMR,timing,included,yes,Counter decrement requires the missing counter core
+REQ-104,TMR-TIM-104,TMR,timing,included,yes,DIV+1 approved by email but counter core is missing
+REQ-106,TMR-FUNC-106,TMR,function,included,yes,End-to-end expiry behaviour requires the counter core
+REQ-107,TMR-FUNC-107,TMR,function,included,yes,Periodic reload requires the missing counter core
+REQ-108,TMR-FUNC-108,TMR,function,included,yes,One-shot operation requires the missing counter core
+REQ-109,TMR-FUNC-109,TMR,function,included,no,Approved interrupt output behaviour
+REQ-110,TMR-REG-110,TMR,register,included,no,Approved write-one-to-clear behaviour
+REQ-111,TMR-REG-111,TMR,register,included,no,Approved hardware-set priority
+REQ-114,TMR-REG-114,TMR,register,included,no,Approved read-only register write behaviour
+REQ-117,TMR-ERR-117,TMR,error,included,no,Approved unmapped address error response
+REQ-120,TMR-REG-120,TMR,register,included,no,Approved byte strobe behaviour
+REQ-123,TMR-RST-01,TMR,reset,included,no,Approved reset values during active reset
+REQ-125,SKB-FUNC-01,SKB,function,included,no,Approved output valid stability
+REQ-127,SKB-FUNC-02,SKB,function,included,no,Approved output data and last stability
+REQ-128,SKB-FUNC-128,SKB,function,included,no,Approved no loss duplication or reordering
+REQ-130,SKB-FUNC-130,SKB,function,included,no,Approved last flag behaviour
+REQ-132,SKB-RST-01,SKB,reset,included,no,Approved output valid reset behaviour
+REQ-134,SKB-FUNC-134,SKB,function,included,no,Approved full buffer behaviour
+REQ-136,SKB-TIM-136,SKB,timing,included,no,Next-cycle latency retained for version 1.0
+REQ-139,SKB-FUNC-139,SKB,function,included,no,Approved non-full buffer behaviour
+REQ-141,,TMR,,excluded,no,Rejected version 2 wish list
+REQ-142,,SKB,,excluded,no,Rejected for version 1.0
+REQ-144,TMR-REG-110,TMR,register,excluded,no,Duplicate of REQ-110
+REQ-145,,TMR,,excluded,no,Proposed but never reviewed
