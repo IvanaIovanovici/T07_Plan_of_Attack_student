@@ -702,3 +702,129 @@ prove that the hardware verification checks have been
 executed successfully.
 
 ---
+
+## AI-009 - Initial Unit and Integration Tests
+
+**Date:** 30.11.2026  
+**Task:** M1.08 - Initial Unit Tests
+
+### Prompt Summary
+
+Implementează un set de teste de integrare utilizând
+framework-ul pytest pentru verificarea componentelor
+dezvoltate anterior în cadrul proiectului T07.
+
+Utilizează fișierele hand_labelled.spec.jsonl și
+hand_labelled.vplan.jsonl create la M1.07 pentru a
+verifica întregul flux de procesare.
+
+Testele trebuie să acopere următoarele situații:
+
+- Citirea exemplelor de referință.
+- Generarea matricei de trasabilitate.
+- Asocierea tuturor cerințelor cu rânduri de verificare.
+- Identificarea unei cerințe neacoperite după eliminarea
+  unui rând de verificare.
+- Identificarea tuturor cerințelor neacoperite atunci
+  când nu există rânduri de verificare.
+- Verificarea conținutului fișierelor CSV generate.
+
+Utilizează fișiere temporare pentru rezultatele testelor,
+fără a modifica fișierele originale ale proiectului.
+
+Explică scopul fiecărui test și oferă o comandă unică
+pentru executarea tuturor testelor proiectului.
+
+### AI Contribution
+
+The AI assisted with the implementation of automated
+integration tests, including:
+
+- Integration of the existing JSONL reader.
+- Integration of the traceability matrix generator.
+- Integration of the uncovered requirement report.
+- Testing with reference specification records.
+- Testing with reference verification-plan rows.
+- Positive and negative test scenarios.
+- CSV output verification.
+- Explanation of the implemented test cases.
+
+### Files
+
+- tests/test_integration.py
+
+Reference input files:
+
+- seed/hand_labelled.spec.jsonl
+- seed/hand_labelled.vplan.jsonl
+
+### Implemented Tests
+
+| Test | Purpose |
+| --- | --- |
+| test_read_reference_examples | Verify reference file loading |
+| test_reference_traceability_matrix | Verify the expected traceability matrix |
+| test_reference_no_uncovered_requirements | Verify complete structural traceability |
+| test_reference_missing_verification_row | Detect a missing verification row |
+| test_reference_no_verification_rows | Detect all unassociated requirements |
+| test_reference_matrix_csv | Verify traceability matrix CSV content |
+| test_reference_uncovered_csv | Verify uncovered requirement CSV content |
+
+### Verification
+
+All project tests were executed using a single command:
+
+    python -m pytest -v
+
+Actual results:
+
+| Component | Passed | Failed |
+| --- | --- | --- |
+| JSONL Reader | 7 | 0 |
+| Traceability Matrix Generator | 9 | 0 |
+| Uncovered Requirement Report | 8 | 0 |
+| Integration Tests | 7 | 0 |
+| Total | 31 | 0 |
+
+Execution time: 0.43 seconds.
+
+Terminal result:
+
+    31 passed in 0.43s
+
+The results confirmed that all three components
+work together correctly for the tested reference
+examples and input scenarios.
+
+No regressions were detected in the previously
+implemented components.
+
+### Critical Evaluation
+
+The existing unit tests were preserved and extended
+with integration tests based on the reference examples.
+
+Both positive and negative scenarios were included
+to verify correct requirement-to-row association
+and missing association detection.
+
+Temporary directories provided by pytest were used
+to prevent modifications to the original project
+inputs and generated output files.
+
+No additional external dependencies were required.
+
+The integration tests currently depend on the
+reference requirement and verification-row identifiers.
+
+The test commands are executed from the project root
+because the reference file paths are relative.
+
+The current tests verify structural traceability
+and report generation, not actual hardware behaviour
+or verification-plan acceptance.
+
+Advanced waiver handling, reference validation and
+coverage evaluation will be addressed in Milestone 2.
+
+---
