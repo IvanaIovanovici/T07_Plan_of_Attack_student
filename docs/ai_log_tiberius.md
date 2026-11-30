@@ -708,7 +708,7 @@ executed successfully.
 **Date:** 30.11.2026  
 **Task:** M1.08 - Initial Unit Tests
 
-### Prompt Summary
+### Prompt
 
 Implementează un set de teste de integrare utilizând
 framework-ul pytest pentru verificarea componentelor
@@ -826,5 +826,116 @@ or verification-plan acceptance.
 
 Advanced waiver handling, reference validation and
 coverage evaluation will be addressed in Milestone 2.
+
+---
+
+## AI-010 - Document Decisions and ID Mapping
+
+**Date:** 30.11.2026  
+**Task:** M1.09 - Document Decisions and ID Mapping
+
+### Prompt
+
+Analizează cerințele din requirements_tracker_export.csv,
+documentația tehnică TMR și SKB și e-mailurile de review
+furnizate de profesoară.
+
+Identifică cerințele aprobate, respinse, duplicate și
+cerințele care necesită waiver-uri.
+
+Identifică eventualele conflicte dintre surse și justifică
+deciziile pe baza documentației originale.
+
+Completează fișierul DECISIONS.md respectând structura
+furnizată de profesoară.
+
+Stabilește corespondența dintre identificatorii originali
+din tracker și identificatorii utilizați în fișierele JSONL,
+păstrând compatibilitatea cu exemplele create anterior.
+
+### AI Contribution
+
+- Analysis of the requirements tracker.
+- Identification of conflicts between source documents.
+- Classification of included and excluded requirements.
+- Identification of requirements requiring proposed waivers.
+- Assistance with documenting technical decisions.
+- Definition of requirement identifier mappings.
+
+### Files
+
+- DECISIONS.md
+- docs/requirement_mapping.csv
+
+### Sources
+
+- inputs/requirements_tracker_export.csv
+- emails/thread_requirements_review.txt
+- inputs/tmr_datasheet.pdf
+- inputs/skb_datasheet.pdf
+- seed/hand_labelled.spec.jsonl
+- seed/one_example.vplan.jsonl
+
+### Verification
+
+The proposed decisions were verified against the
+requirements tracker, hardware datasheets and review email.
+
+The requirement mapping file was checked using PowerShell.
+
+    $mapping = Import-Csv docs/requirement_mapping.csv
+    $mapping.Count
+
+Result: 25
+
+    $mapping | Group-Object scope_status | Select-Object Name, Count
+
+Results:
+
+- Total tracker entries: 25
+- Included requirements: 21
+- Excluded requirements: 4
+- Requirements with proposed waivers: 6
+
+The requirements with proposed waivers are:
+
+- REQ-102
+- REQ-103
+- REQ-104
+- REQ-106
+- REQ-107
+- REQ-108
+
+The source line references in DECISIONS.md were checked
+against the numbered lines of the original requirements
+tracker and review email.
+
+A total of 16 technical decisions were documented.
+
+The existing specification identifiers from M1.07
+were preserved to maintain compatibility with the
+previously implemented components and integration tests.
+
+No duplicate specification identifiers were detected
+among the included requirements.
+
+### Critical Evaluation
+
+The requirements tracker was not treated as the only
+source of information. Conflicting requirements were
+analysed using the datasheets and review email.
+
+Requirements associated with the missing TMR counter
+core were retained in scope with proposed waiver reasons.
+
+The original DECISIONS.md structure was preserved.
+An additional scope summary suggested by the AI was
+rejected because it duplicated information already
+documented in the decision table.
+
+The original JSON schemas were not modified.
+
+The proposed identifiers and waiver decisions require
+coordination with Student A before final integration.
 
 ---
