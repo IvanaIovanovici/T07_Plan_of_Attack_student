@@ -1,0 +1,8 @@
+{
+  "TMR-FUNC-102": "Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter loading cannot be verified on the register block alone.",
+  "TMR-TIM-103": "Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter decrement cannot be verified.",
+  "TMR-TIM-104": "Waived for TMR-Lite v1.0: DIV+1 rule is approved, but prescaled counter decrement cannot be verified without the counter core.",
+  "TMR-FUNC-106": "Waived for TMR-Lite v1.0: counter core is not delivered in RTL; end-to-end expiry event generation at zero cannot be verified.",
+  "TMR-FUNC-107": "Waived for TMR-Lite v1.0: counter core is not delivered in RTL; periodic reload behaviour cannot be verified.",
+  "TMR-FUNC-108": "Waived for TMR-Lite v1.0: counter core is not delivered in RTL; one-shot stop-at-zero behaviour cannot be verified."
+}
