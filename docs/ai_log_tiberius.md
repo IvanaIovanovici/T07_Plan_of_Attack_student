@@ -694,8 +694,8 @@ The negative test confirmed that the traceability
 components correctly detect a missing requirement-to-row
 association.
 
-The AI-assisted reference examples require final human
-review before being accepted as the team's gold examples.
+The AI-assisted reference examples were reviewed and
+approved by Student A on 01.12.2026.
 
 Schema validation and structural traceability do not
 prove that the hardware verification checks have been
@@ -935,7 +935,17 @@ documented in the decision table.
 
 The original JSON schemas were not modified.
 
-The proposed identifiers and waiver decisions require
-coordination with Student A before final integration.
+On 01.12.2026, Student A reviewed and confirmed the
+requirement ID mapping, the three reference examples
+and the six proposed waiver reasons.
+
+The agreed identifiers will be used in the approved
+specification records and generated verification-plan
+rows.
+
+Student A will implement the agreed waiver reasons
+in outputs/waivers.json.
+
+Integrated component testing remains pending.
 
 ---
