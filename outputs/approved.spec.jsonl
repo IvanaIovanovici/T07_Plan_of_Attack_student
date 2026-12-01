@@ -1,0 +1,1 @@
+{"id": "SKB-FUN-01", "ip": "SKB", "category": "function", "text": "When valid and ready are both high on a rising clock edge, the stream transfers one data beat.", "source": {"file": "skb_datasheet.pdf", "page": 1, "line": null, "section": "1", "quote": "valid"}}
