@@ -1,0 +1,22 @@
+tracker_id,spec_id,source_file,page,quote,decision_source
+REQ-102,TMR-FUNC-102,tmr_datasheet.pdf,1,"The counter starts from LOAD.VALUE when CTRL.EN changes from 0 to 1.",requirements_tracker_export.csv:6
+REQ-103,TMR-TIM-103,tmr_datasheet.pdf,1,"When CTRL.PRESCALE_EN is 0, the counter decrements once per clock cycle.",requirements_tracker_export.csv:17
+REQ-104,TMR-TIM-104,tmr_datasheet.pdf,1,"When CTRL.PRESCALE_EN is 1, the counter decrements once every PRESCALE.DIV + 1 clock cycles.",thread_requirements_review.txt:9
+REQ-106,TMR-FUNC-106,tmr_datasheet.pdf,1,"When the counter reaches zero, IRQ_STAT.EXPIRE is set.",requirements_tracker_export.csv:5
+REQ-107,TMR-FUNC-107,tmr_datasheet.pdf,1,"When CTRL.PERIODIC is 1, the counter reloads LOAD.VALUE after it reaches zero.",requirements_tracker_export.csv:14
+REQ-108,TMR-FUNC-108,tmr_datasheet.pdf,1,"When CTRL.PERIODIC is 0, the counter stops at zero and STATUS.IDLE becomes 1.",requirements_tracker_export.csv:8
+REQ-109,TMR-FUNC-109,tmr_datasheet.pdf,1,"The irq output is high whenever an IRQ_STAT bit and the matching IRQ_EN bit are both 1.",requirements_tracker_export.csv:9
+REQ-110,TMR-REG-110,tmr_datasheet.pdf,1,"Writing 1 to an IRQ_STAT bit clears it; writing 0 to it has no effect.",requirements_tracker_export.csv:11
+REQ-111,TMR-REG-111,tmr_datasheet.pdf,1,"If hardware sets an IRQ_STAT bit in the same cycle as software clears it, the bit stays set.",requirements_tracker_export.csv:20
+REQ-114,TMR-REG-114,tmr_datasheet.pdf,1,"Writes to read-only registers are ignored and answered with OKAY.",requirements_tracker_export.csv:12
+REQ-117,TMR-ERR-117,tmr_datasheet.pdf,1,"An access to an unmapped address is answered with SLVERR.",requirements_tracker_export.csv:13
+REQ-120,TMR-REG-120,tmr_datasheet.pdf,1,"The byte strobes select which bytes of a register a write changes.",requirements_tracker_export.csv:16
+REQ-123,TMR-RST-01,tmr_datasheet.pdf,1,"All registers hold their reset values while rst_n is low.",requirements_tracker_export.csv:10
+REQ-125,SKB-FUNC-01,skb_datasheet.pdf,1,"Once m_valid is high, it stays high until a clock edge where m_ready is high.",requirements_tracker_export.csv:2
+REQ-127,SKB-FUNC-02,skb_datasheet.pdf,1,"While m_valid is high and m_ready is low, m_data and m_last do not change.",requirements_tracker_export.csv:23
+REQ-128,SKB-FUNC-128,skb_datasheet.pdf,1,"Every beat accepted on the input appears exactly once on the output, in the order it was accepted.",requirements_tracker_export.csv:25
+REQ-130,SKB-FUNC-130,skb_datasheet.pdf,1,"The m_last flag of an output beat equals the s_last flag of the same input beat.",requirements_tracker_export.csv:7
+REQ-132,SKB-RST-01,skb_datasheet.pdf,1,"m_valid is low while rst_n is low.",requirements_tracker_export.csv:4
+REQ-134,SKB-FUNC-134,skb_datasheet.pdf,1,"s_ready is low when two beats are stored.",requirements_tracker_export.csv:24
+REQ-136,SKB-TIM-136,skb_datasheet.pdf,1,"A beat accepted while the buffer is empty is presented on the output in the next clock cycle.",thread_requirements_review.txt:10-11
+REQ-139,SKB-FUNC-139,skb_datasheet.pdf,1,"s_ready is high when fewer than two beats are stored.",requirements_tracker_export.csv:21
