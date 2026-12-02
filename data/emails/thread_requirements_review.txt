@@ -1,0 +1,26 @@
+From: Elena Dobre
+To: dv-team
+Date: Mon, 22 Jun 2026 09:14
+Subject: requirements review - outcome
+
+Hi all,
+
+outcome of Friday's review:
+- REQ-104: DIV+1, as written in the datasheet section 3. Mihai's question is answered, please mark it approved.
+- REQ-136: I still think latency is an implementation detail, but the datasheet 1.0 is frozen and it is in there.
+  For 1.0 we keep it. We will drop it in 1.1.
+- The counter core is NOT part of the TMR-Lite drop you verify; it is a separate block. Requirements about counting,
+  reload and expiry stay in the plan but cannot be closed on the register block alone.
+- Anything not "Approved" after this mail is out of scope for the 1.0 plan.
+
+Elena
+
+-----
+From: Radu Petrescu
+Date: Mon, 22 Jun 2026 10:02
+Subject: Re: requirements review - outcome
+
+Small thing: the tracker still shows REQ-104 as "Needs clarification", I don't have rights to change it.
+Also REQ-145 is Andrei's idea, never reviewed - ignore it.
+
+Radu

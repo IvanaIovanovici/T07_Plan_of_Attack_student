@@ -1,0 +1,4 @@
+vplan_row_id,spec_ref,reviewer,row_status,requirement_status,fault_model_status,coverage_item_status,stimulus_status,observation_status,check_status,signoff_status,waiver_status,edited_fields,notes
+SKB-VP-01,SKB-FUNC-01,TBD,pending,pending,pending,pending,pending,pending,pending,pending,pending,"","Allowed statuses: accepted | edited | rejected"
+SKB-VP-02,SKB-FUNC-02,TBD,pending,pending,pending,pending,pending,pending,pending,pending,pending,"","List edited field names separated by ';' in edited_fields"
+SKB-VP-03,SKB-RST-01,TBD,pending,pending,pending,pending,pending,pending,pending,pending,pending,"","Complete blind review before inspecting confidence flags in M2"
