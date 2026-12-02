@@ -1,0 +1,5 @@
+tracker_id,reason,decision_source
+REQ-141,"Rejected; capture mode belongs to the version 2 wish list.","requirements_tracker_export.csv:15; thread_requirements_review.txt:14"
+REQ-142,"Rejected; configurable buffer depth is not part of version 1.0.","requirements_tracker_export.csv:3; thread_requirements_review.txt:14"
+REQ-144,"Duplicate of REQ-110; not included as a separate requirement.","requirements_tracker_export.csv:11,19"
+REQ-145,"Proposed but never reviewed or approved.","requirements_tracker_export.csv:18; thread_requirements_review.txt:24"
