@@ -489,3 +489,109 @@ Implementation of `outputs/waivers.json` and integrated
 testing were still pending at this stage.
 
 ---
+
+## Milestone 2 - Required Results
+
+**Milestone:** M2 - Required Results
+**AI Tool:** ChatGPT
+**Model:** GPT-6.2
+
+---
+
+## AI-011 - Matrix Generator v1
+
+**Date:** 15.12.2026
+**Task:** M2.01 - Matrix Generator v1
+
+### Prompt
+
+Actualizează generatorul matricei de trasabilitate
+realizat la Milestone 1 conform cerințelor pentru
+Milestone 2.
+
+Adaugă clasificarea cerințelor în COVERED, WAIVED
+și UNCOVERED, tratarea waiver-urilor și verificarea
+referințelor invalide.
+
+Modifică funcțiile existente și păstrează stilul
+comentariilor din cod.
+
+Explică modificările și oferă comenzile necesare
+pentru generarea și verificarea matricei.
+
+**AI contribution / where used:** Assisted with updating
+`traceability/matrix_generator.py` to support requirement
+statuses, waiver handling, validation and CSV export.
+
+**Verification:**
+
+    python -c "from traceability.matrix_generator import generate_matrix; generate_matrix('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/matrix_m2.csv')"
+
+    Import-Csv results/matrix_m2.csv | Group-Object status | Select-Object Name, Count
+
+Results:
+
+| Status | Count |
+| --- | --- |
+| COVERED | 15 |
+| WAIVED | 6 |
+| UNCOVERED | 0 |
+| Total | 21 |
+
+Output: `results/matrix_m2.csv`
+
+**Critical evaluation:** Rejected the suggestion of
+creating a separate M2 function in favour of updating
+the existing implementation.
+
+Approved waivers take priority over verification rows.
+Invalid references and waiver mismatches are rejected.
+
+Preserved the existing commenting style without
+introducing new dependencies.
+
+Automated tests and run_all integration are still pending.
+
+---
+
+## AI-012 - Matrix Generator Unit Testing
+
+**Date:** 15.12.2026
+**Task:** M2.02 - Matrix Generator Unit Testing
+
+### Prompt
+
+Actualizează testele unitare ale generatorului matricei
+de trasabilitate pentru a verifica funcționalitățile
+implementate la Milestone 2.
+
+Păstrează scenariile de testare de la M1 și adaugă
+teste pentru tratarea waiver-urilor și prioritatea acestora.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică testul respectiv.
+
+**AI contribution / where used:** Assisted with updating
+the existing nine unit tests and adding two new tests
+in `tests/test_matrix_generator.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_matrix_generator.py -v
+
+Result: 11 passed, 0 failed.
+
+**Critical evaluation:** Preserved the existing test
+scenarios and adapted them to the new matrix structure.
+
+Added tests for approved waivers and waiver priority.
+
+Updated the unknown reference test to expect an error
+instead of ignoring invalid references.
+
+Added explanatory comments before each test.
+
+Dedicated fault injection tests are still pending.
+
+---
+

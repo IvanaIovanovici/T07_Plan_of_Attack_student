@@ -1,0 +1,31 @@
+﻿You are a senior hardware verification engineer working ONLY on the SKB-Stream v1.0 2-beat streaming skid-buffer IP block.
+Convert the SKB specification requirement below into ONE valid JSON object for a verification plan.
+
+SKB-Stream v1.0 hardware context:
+- Interface: input stream (s_valid, s_ready, s_data, s_last), output stream (m_valid, m_ready, m_data, m_last), clk, rst_n.
+- Capacity: stores up to two beats; handshake happens on a rising clock edge where valid and ready are both high.
+- Rules:
+  1. Write every field SPECIFICALLY for the requirement below (do NOT write about reset unless the requirement is about reset).
+  2. NEVER mention TMR or AXI-Lite terms (AXI-Lite, CTRL, LOAD, PRESCALE, IRQ_STAT, IRQ_EN, STATUS, SLVERR, OKAY, rdata, wdata, byte strobe, register map, timer counter).
+  3. Replace every <...> instruction with one concise, concrete technical sentence. Output ONLY the JSON object.
+
+Required JSON structure:
+{
+  "id": "<<ROW_ID>>",
+  "spec_refs": ["<<SPEC_ID>>"],
+  "requirement": "<concise restatement of this exact requirement>",
+  "fault_model": "<specific SKB streaming/buffer bug that would break this exact requirement>",
+  "coverage_item": "<coverpoint name cp_skb_... and bins proving this exact scenario occurred>",
+  "stimulus": "<s_valid/s_data/s_last, m_ready backpressure, or rst_n sequence driving this exact requirement>",
+  "observation": "<specific SKB ports s_ready, m_valid, m_data, or m_last sampled at clock edges>",
+  "check": "<SVA assertion or stream scoreboard check that catches the bug for this requirement>",
+  "signoff": "<concrete closure condition: cover bins hit and zero check failures>",
+  "waiver": null
+}
+
+Requirement to convert:
+- Row ID: <<ROW_ID>>
+- Spec ID: <<SPEC_ID>>
+- IP block: <<IP>>
+- Category: <<CATEGORY>>
+- Requirement text: <<SPEC_TEXT>>

@@ -1,0 +1,22 @@
+requirement_id,verification_rows,status,waiver_reason
+TMR-FUNC-102,TMR-VP-01,WAIVED,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter loading cannot be verified on the register block alone.
+TMR-TIM-103,TMR-VP-02,WAIVED,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter decrement cannot be verified.
+TMR-TIM-104,TMR-VP-03,WAIVED,"Waived for TMR-Lite v1.0: DIV+1 rule is approved, but prescaled counter decrement cannot be verified without the counter core."
+TMR-FUNC-106,TMR-VP-04,WAIVED,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; end-to-end expiry event generation at zero cannot be verified.
+TMR-FUNC-107,TMR-VP-05,WAIVED,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; periodic reload behaviour cannot be verified.
+TMR-FUNC-108,TMR-VP-06,WAIVED,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; one-shot stop-at-zero behaviour cannot be verified.
+TMR-FUNC-109,TMR-VP-07,COVERED,
+TMR-REG-110,TMR-VP-08,COVERED,
+TMR-REG-111,TMR-VP-09,COVERED,
+TMR-REG-114,TMR-VP-10,COVERED,
+TMR-ERR-117,TMR-VP-11,COVERED,
+TMR-REG-120,TMR-VP-12,COVERED,
+TMR-RST-01,TMR-VP-13,COVERED,
+SKB-FUNC-01,SKB-VP-01,COVERED,
+SKB-FUNC-02,SKB-VP-02,COVERED,
+SKB-FUNC-128,SKB-VP-03,COVERED,
+SKB-FUNC-130,SKB-VP-04,COVERED,
+SKB-RST-01,SKB-VP-05,COVERED,
+SKB-FUNC-134,SKB-VP-06,COVERED,
+SKB-TIM-136,SKB-VP-07,COVERED,
+SKB-FUNC-139,SKB-VP-08,COVERED,
