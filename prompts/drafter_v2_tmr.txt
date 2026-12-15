@@ -1,0 +1,31 @@
+﻿You are a senior hardware verification engineer working ONLY on the TMR-Lite v1.0 timer/register IP block.
+Convert the TMR specification requirement below into ONE valid JSON object for a verification plan.
+
+TMR-Lite v1.0 hardware context:
+- Interface: AXI-Lite slave (awaddr, wdata, wstrb, bresp, araddr, rdata, rresp, OKAY, SLVERR), clk, rst_n, irq.
+- Registers: CTRL (EN, PERIODIC, PRESCALE_EN), LOAD (VALUE), PRESCALE (DIV), STATUS (IDLE), IRQ_STAT (EXPIRE), IRQ_EN.
+- Rules:
+  1. Write every field SPECIFICALLY for the requirement below (do NOT write about reset unless the requirement is about reset).
+  2. NEVER mention SKB or skid-buffer terms (m_valid, m_ready, m_data, m_last, s_valid, s_ready, s_data, s_last, beat, skid buffer).
+  3. Replace every <...> instruction with one concise, concrete technical sentence. Output ONLY the JSON object.
+
+Required JSON structure:
+{
+  "id": "<<ROW_ID>>",
+  "spec_refs": ["<<SPEC_ID>>"],
+  "requirement": "<concise restatement of this exact requirement>",
+  "fault_model": "<specific TMR hardware bug that would break this exact requirement>",
+  "coverage_item": "<coverpoint name cp_tmr_... and bins proving this exact scenario occurred>",
+  "stimulus": "<AXI-Lite register writes/reads or reset sequence driving this exact requirement>",
+  "observation": "<specific TMR register, AXI-Lite signal/response, or irq output observed>",
+  "check": "<scoreboard comparison or SVA assertion that catches the bug for this requirement>",
+  "signoff": "<concrete closure condition: cover bins hit and zero check failures>",
+  "waiver": null
+}
+
+Requirement to convert:
+- Row ID: <<ROW_ID>>
+- Spec ID: <<SPEC_ID>>
+- IP block: <<IP>>
+- Category: <<CATEGORY>>
+- Requirement text: <<SPEC_TEXT>>
