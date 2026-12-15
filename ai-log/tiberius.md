@@ -595,3 +595,86 @@ Dedicated fault injection tests are still pending.
 
 ---
 
+## AI-013 - Uncovered Requirement Report
+
+**Date:** 15.12.2026
+**Task:** M2.03 - Uncovered Requirement Report
+
+### Prompt
+
+Actualizează raportul cerințelor neacoperite realizat
+la Milestone 1 pentru a utiliza noua structură a
+matricei de trasabilitate.
+
+Exclude cerințele cu waiver aprobat și raportează
+doar cerințele cu statusul UNCOVERED.
+
+Reutilizează generatorul matricei și păstrează
+stilul comentariilor din codul existent.
+
+**AI contribution / where used:** Assisted with updating
+`traceability/uncovered_report.py` to support the new
+matrix structure and approved waivers.
+
+**Verification:**
+
+    python -c "from traceability.uncovered_report import generate_uncovered_report; print(generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/uncovered.csv'))"
+
+    Get-Content results/uncovered.csv
+
+Results:
+- Uncovered requirements: 0
+- Returned list: []
+- CSV contains only the requirement_id header.
+
+Output: `results/uncovered.csv`
+
+**Critical evaluation:** Reused the status classification
+from the matrix generator to avoid duplicating
+waiver handling logic.
+
+Preserved the existing CSV export function and
+introduced no new dependencies.
+
+Automated tests are still pending.
+
+---
+
+## AI-014 - Uncovered Requirement Report Unit Testing
+
+**Date:** 15.12.2026
+**Task:** M2.04 - Uncovered Requirement Report Unit Testing
+
+### Prompt
+
+Actualizează testele unitare ale raportului cerințelor
+neacoperite conform modificărilor realizate la Milestone 2.
+
+Păstrează testele existente și adaugă teste pentru
+excluderea cerințelor cu waiver aprobat și filtrarea
+cerințelor în funcție de status.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică acesta.
+
+**AI contribution / where used:** Assisted with updating
+eight existing unit tests and adding two new tests in
+`tests/test_uncovered_report.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_uncovered_report.py -v
+
+Result: 10 passed, 0 failed.
+
+**Critical evaluation:** Preserved the existing test
+scenarios and adapted them to the new matrix structure.
+
+Added tests for waiver exclusion and mixed statuses.
+Used temporary files to avoid modifying original
+project data.
+
+Integration and fault injection tests are still pending.
+
+---
+
