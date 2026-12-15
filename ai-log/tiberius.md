@@ -678,3 +678,42 @@ Integration and fault injection tests are still pending.
 
 ---
 
+## AI-015 - Traceability Fault Injection Testing
+
+**Date:** 15.12.2026
+**Task:** M2.05 - Traceability Fault Injection Testing
+
+### Prompt
+
+Realizează teste de fault injection pentru generatorul
+matricei de trasabilitate, conform cerințelor pentru
+Milestone 2.
+
+Verifică detectarea cerințelor neacoperite,
+referințelor invalide și waiver-urilor incorecte.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică acesta.
+
+**AI contribution / where used:** Assisted with implementing
+fault injection tests in `tests/test_faults_traceability.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_faults_traceability.py -v
+
+Result: 10 passed, 0 failed.
+
+**Critical evaluation:** Used deliberately invalid inputs
+to verify the implemented validation mechanisms.
+
+Used parametrized testing to check multiple invalid
+waiver reasons without duplicating test code.
+
+Preserved the original project data and introduced
+no new dependencies.
+
+Full integration testing is still pending.
+
+---
+
