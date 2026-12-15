@@ -24,7 +24,7 @@ echo "[3/5] Validating approved specs (21) and generated verification plan (21).
 cat logs/validate_generated.log
 
 echo "[4/5] Generating traceability matrix (results/matrix_m2.csv) and uncovered report (results/uncovered.csv)..."
-"$PYTHON_CMD" -c "from traceability.matrix_generator import generate_matrix; from traceability.uncovered_report import generate_uncovered_report; m = generate_matrix('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'results/matrix_m2.csv'); u = generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'results/uncovered.csv'); print('Matrix rows:', len(m)); print('Uncovered count:', len(u))" > logs/traceability.log 2>&1
+"$PYTHON_CMD" -c "from traceability.matrix_generator import generate_matrix; from traceability.uncovered_report import generate_uncovered_report; m = generate_matrix('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/matrix_m2.csv'); u = generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/uncovered.csv'); print('Matrix rows:', len(m)); print('Covered count:', sum(d['status'] == 'COVERED' for d in m.values())); print('Waived count:', sum(d['status'] == 'WAIVED' for d in m.values())); print('Uncovered count:', len(u))" > logs/traceability.log 2>&1
 cat logs/traceability.log
 
 echo "[5/5] Running automated test suite (pytest)..."
