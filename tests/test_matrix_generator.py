@@ -239,3 +239,28 @@ def test_generate_matrix(tmp_path):
     assert matrix["TMR-FUNC-01"]["status"] == "UNCOVERED"
 
     assert output_path.exists()
+
+#verificam daca doua randuri cu acelasi identificator sunt respinse
+def test_build_matrix_duplicate_row_id():
+    requirements = [{"id": "REQ-01"}]
+    verification_rows = [
+        {"id": "VP-01", "spec_refs": ["REQ-01"]},
+        {"id": "VP-01", "spec_refs": ["REQ-01"]}
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate verification row ID"):
+        build_matrix(requirements, verification_rows, {})
+
+
+#verificam daca doua randuri diferite pot acoperi aceeasi cerinta
+def test_build_matrix_distinct_rows_same_requirement():
+    requirements = [{"id": "REQ-01"}]
+    verification_rows = [
+        {"id": "VP-01", "spec_refs": ["REQ-01"]},
+        {"id": "VP-02", "spec_refs": ["REQ-01"]}
+    ]
+
+    matrix = build_matrix(requirements, verification_rows, {})
+
+    assert matrix["REQ-01"]["verification_rows"] == ["VP-01", "VP-02"]
+    assert matrix["REQ-01"]["status"] == "COVERED"

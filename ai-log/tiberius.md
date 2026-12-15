@@ -952,3 +952,33 @@ that offline and Linux execution were fully verified.
 
 ---
 
+## AI-022 - Duplicate Verification Row Detection
+
+**Date:** 15.12.2026
+**Task:** M2.12 - Duplicate Row Detection
+
+### Prompt (summary)
+
+Extinde generatorul matricei pentru detectarea
+identificatorilor duplicati din planul de verificare.
+Adauga teste unitare si un test de tip fault injection.
+
+**AI contribution / where used:** Assisted with duplicate
+ID detection using a set in `traceability/matrix_generator.py`
+and test development in `tests/test_matrix_generator.py`
+and `tests/test_faults_traceability.py`.
+
+**Verification:**
+
+- `python -m pytest tests/test_matrix_generator.py -v`
+- `python -m pytest tests/test_faults_traceability.py -v`
+- `.\run_all.bat` -> 69 passed in 1.04s.
+
+**Critical evaluation:** Used a set to detect duplicate
+verification row IDs without changing the existing
+traceability and waiver logic.
+
+Different verification rows can still cover the same
+requirement. Only duplicate row IDs are rejected.
+
+---

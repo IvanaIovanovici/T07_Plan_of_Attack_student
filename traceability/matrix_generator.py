@@ -13,7 +13,17 @@ def build_matrix(requirements, verification_rows, waivers):
             "waiver_reason": ""
         } #adaugam fiecare cerinta si initial o consideram neacoperita
 
+    seen_row_ids = set() #initializam o multime pentru identificatorii deja intalniti
+
     for row in verification_rows: #parcurgem toate randurile planului de verificare
+
+        row_id = row["id"] #preluam identificatorul randului de verificare
+
+        if row_id in seen_row_ids: #verificam daca identificatorul a mai fost intalnit
+            raise ValueError(f"Duplicate verification row ID: {row_id}")
+
+        seen_row_ids.add(row_id) #adaugam identificatorul in multime
+
         for spec_id in row["spec_refs"]: #parcurgem identificatorii cerintelor asociate fiecarui rand
 
             if spec_id not in matrix: #verificam daca cerinta exista in lista cerintelor aprobate

@@ -120,6 +120,7 @@ Each approved requirement receives one of the following statuses:
 Approved waivers take priority over verification-plan row associations.
 
 The matrix generator rejects unknown requirement references, invalid waiver reasons and inconsistencies between approved waivers and generated verification-plan rows.
+The matrix generator also rejects duplicate verification-plan row IDs.
 
 ## 6. Generated Outputs
 
@@ -144,7 +145,7 @@ The latest verified full Windows execution produced:
 - 15 COVERED requirements.
 - 6 WAIVED requirements.
 - 0 UNCOVERED requirements.
-- 66 passed automated tests.
+- 69 passed automated tests.
 
 Evidence: `logs/traceability.log`, `logs/pytest.log` and `results/matrix_m2.csv`.
 
@@ -161,7 +162,6 @@ COVERED indicates structural traceability, not successful hardware verification 
 
 ## 9. Known Limitations
 
-- Duplicate verification-plan row detection is not yet implemented.
 - Full Linux/macOS execution has not yet been verified.
 - Fresh-unzip offline execution remains to be verified.
 - Blind review and comparative evaluation are pending.
