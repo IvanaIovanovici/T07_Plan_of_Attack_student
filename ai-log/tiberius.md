@@ -489,3 +489,496 @@ Implementation of `outputs/waivers.json` and integrated
 testing were still pending at this stage.
 
 ---
+
+## Milestone 2 - Required Results
+
+**Milestone:** M2 - Required Results
+**AI Tool:** ChatGPT
+**Model:** GPT-6.2
+
+---
+
+## AI-011 - Matrix Generator v1
+
+**Date:** 15.12.2026
+**Task:** M2.01 - Matrix Generator v1
+
+### Prompt
+
+Actualizează generatorul matricei de trasabilitate
+realizat la Milestone 1 conform cerințelor pentru
+Milestone 2.
+
+Adaugă clasificarea cerințelor în COVERED, WAIVED
+și UNCOVERED, tratarea waiver-urilor și verificarea
+referințelor invalide.
+
+Modifică funcțiile existente și păstrează stilul
+comentariilor din cod.
+
+Explică modificările și oferă comenzile necesare
+pentru generarea și verificarea matricei.
+
+**AI contribution / where used:** Assisted with updating
+`traceability/matrix_generator.py` to support requirement
+statuses, waiver handling, validation and CSV export.
+
+**Verification:**
+
+    python -c "from traceability.matrix_generator import generate_matrix; generate_matrix('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/matrix_m2.csv')"
+
+    Import-Csv results/matrix_m2.csv | Group-Object status | Select-Object Name, Count
+
+Results:
+
+| Status | Count |
+| --- | --- |
+| COVERED | 15 |
+| WAIVED | 6 |
+| UNCOVERED | 0 |
+| Total | 21 |
+
+Output: `results/matrix_m2.csv`
+
+**Critical evaluation:** Rejected the suggestion of
+creating a separate M2 function in favour of updating
+the existing implementation.
+
+Approved waivers take priority over verification rows.
+Invalid references and waiver mismatches are rejected.
+
+Preserved the existing commenting style without
+introducing new dependencies.
+
+Automated tests and run_all integration are still pending.
+
+---
+
+## AI-012 - Matrix Generator Unit Testing
+
+**Date:** 15.12.2026
+**Task:** M2.02 - Matrix Generator Unit Testing
+
+### Prompt
+
+Actualizează testele unitare ale generatorului matricei
+de trasabilitate pentru a verifica funcționalitățile
+implementate la Milestone 2.
+
+Păstrează scenariile de testare de la M1 și adaugă
+teste pentru tratarea waiver-urilor și prioritatea acestora.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică testul respectiv.
+
+**AI contribution / where used:** Assisted with updating
+the existing nine unit tests and adding two new tests
+in `tests/test_matrix_generator.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_matrix_generator.py -v
+
+Result: 11 passed, 0 failed.
+
+**Critical evaluation:** Preserved the existing test
+scenarios and adapted them to the new matrix structure.
+
+Added tests for approved waivers and waiver priority.
+
+Updated the unknown reference test to expect an error
+instead of ignoring invalid references.
+
+Added explanatory comments before each test.
+
+Dedicated fault injection tests are still pending.
+
+---
+
+## AI-013 - Uncovered Requirement Report
+
+**Date:** 15.12.2026
+**Task:** M2.03 - Uncovered Requirement Report
+
+### Prompt
+
+Actualizează raportul cerințelor neacoperite realizat
+la Milestone 1 pentru a utiliza noua structură a
+matricei de trasabilitate.
+
+Exclude cerințele cu waiver aprobat și raportează
+doar cerințele cu statusul UNCOVERED.
+
+Reutilizează generatorul matricei și păstrează
+stilul comentariilor din codul existent.
+
+**AI contribution / where used:** Assisted with updating
+`traceability/uncovered_report.py` to support the new
+matrix structure and approved waivers.
+
+**Verification:**
+
+    python -c "from traceability.uncovered_report import generate_uncovered_report; print(generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/uncovered.csv'))"
+
+    Get-Content results/uncovered.csv
+
+Results:
+- Uncovered requirements: 0
+- Returned list: []
+- CSV contains only the requirement_id header.
+
+Output: `results/uncovered.csv`
+
+**Critical evaluation:** Reused the status classification
+from the matrix generator to avoid duplicating
+waiver handling logic.
+
+Preserved the existing CSV export function and
+introduced no new dependencies.
+
+Automated tests are still pending.
+
+---
+
+## AI-014 - Uncovered Requirement Report Unit Testing
+
+**Date:** 15.12.2026
+**Task:** M2.04 - Uncovered Requirement Report Unit Testing
+
+### Prompt
+
+Actualizează testele unitare ale raportului cerințelor
+neacoperite conform modificărilor realizate la Milestone 2.
+
+Păstrează testele existente și adaugă teste pentru
+excluderea cerințelor cu waiver aprobat și filtrarea
+cerințelor în funcție de status.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică acesta.
+
+**AI contribution / where used:** Assisted with updating
+eight existing unit tests and adding two new tests in
+`tests/test_uncovered_report.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_uncovered_report.py -v
+
+Result: 10 passed, 0 failed.
+
+**Critical evaluation:** Preserved the existing test
+scenarios and adapted them to the new matrix structure.
+
+Added tests for waiver exclusion and mixed statuses.
+Used temporary files to avoid modifying original
+project data.
+
+Integration and fault injection tests are still pending.
+
+---
+
+## AI-015 - Traceability Fault Injection Testing
+
+**Date:** 15.12.2026
+**Task:** M2.05 - Traceability Fault Injection Testing
+
+### Prompt
+
+Realizează teste de fault injection pentru generatorul
+matricei de trasabilitate, conform cerințelor pentru
+Milestone 2.
+
+Verifică detectarea cerințelor neacoperite,
+referințelor invalide și waiver-urilor incorecte.
+
+Adaugă înaintea fiecărui test un comentariu care
+explică ce verifică acesta.
+
+**AI contribution / where used:** Assisted with implementing
+fault injection tests in `tests/test_faults_traceability.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_faults_traceability.py -v
+
+Result: 10 passed, 0 failed.
+
+**Critical evaluation:** Used deliberately invalid inputs
+to verify the implemented validation mechanisms.
+
+Used parametrized testing to check multiple invalid
+waiver reasons without duplicating test code.
+
+Preserved the original project data and introduced
+no new dependencies.
+
+Full integration testing is still pending.
+
+---
+
+## AI-016 - Integration Testing
+
+**Date:** 15.12.2026
+**Task:** M2.06 - Integration Testing
+
+### Prompt
+
+Actualizează testele de integrare realizate la Milestone 1
+pentru a utiliza noua structură a matricei de trasabilitate
+și tratarea waiver-urilor.
+
+Păstrează testele existente și adaugă un test de integrare
+care utilizează datele reale de la Milestone 2.
+
+Adaugă comentarii explicative înaintea fiecărui test.
+
+**AI contribution / where used:** Assisted with updating
+seven existing integration tests and adding a full M2
+integration test in `tests/test_integration.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_integration.py -v
+
+Result: 8 passed, 0 failed.
+
+M2 integration results:
+- Total requirements: 21
+- COVERED: 15
+- WAIVED: 6
+- UNCOVERED: 0
+
+**Critical evaluation:** Preserved the existing integration
+scenarios and adapted them to the new matrix structure.
+
+Used actual M2 data to verify the complete traceability
+workflow and temporary files to preserve original results.
+
+The tests verify structural traceability, not actual
+hardware behaviour.
+
+Full project testing and run_all integration are pending.
+
+---
+
+## AI-017 - Windows Run Script Integration
+
+**Date:** 15.12.2026
+**Task:** M2.07 - Windows Run Script Integration
+
+### Prompt
+
+Actualizează scriptul run_all.bat pentru a integra
+generatorul matricei și raportul cerințelor neacoperite
+realizate la Milestone 2.
+
+Adaugă tratarea waiver-urilor și afișarea numărului
+de cerințe pentru fiecare status.
+
+Păstrează implementarea existentă a Studentului A.
+
+**AI contribution / where used:** Assisted with updating
+the traceability generation step in `run_all.bat`.
+
+**Verification:**
+
+    .\run_all.bat
+
+Result: 66 passed, 0 failed.
+Execution time: 1.18 seconds.
+
+Output files:
+- `results/matrix_m2.csv`
+- `results/uncovered.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+**Critical evaluation:** Preserved the existing model
+execution and offline snapshot mechanism.
+
+Updated only the traceability generation step
+without introducing new dependencies.
+
+The Windows execution completed successfully.
+Linux script integration and fresh-unzip testing
+are still pending.
+
+---
+
+## AI-018 - Linux Run Script Integration
+
+**Date:** 15.12.2026
+**Task:** M2.08 - Linux Run Script Integration
+
+### Prompt
+
+Actualizează scriptul run_all.sh pentru a integra
+generatorul matricei și raportul cerințelor neacoperite
+realizate la Milestone 2.
+
+Păstrează aceeași funcționalitate ca în run_all.bat
+și verifică sintaxa scriptului folosind Git Bash.
+
+**AI contribution / where used:** Assisted with updating
+the traceability generation step in `run_all.sh`.
+
+**Verification:**
+
+    & "C:\Program Files\Git\bin\bash.exe" -n run_all.sh
+    $LASTEXITCODE
+
+Result: 0 (no syntax errors).
+
+**Critical evaluation:** Preserved the existing model
+execution and offline snapshot mechanism.
+
+Maintained consistency between the Windows and Linux
+run scripts without introducing new dependencies.
+
+Bash syntax validation passed. Full execution on
+Linux has not been verified.
+
+---
+## AI-019 - Technical Decision Documentation
+
+**Date:** 15.12.2026
+**Task:** M2.09 - Technical Decision Documentation
+
+### Prompt
+
+Completează fișierul DECISIONS.md cu două decizii
+tehnice privind implementarea matricei de trasabilitate
+la Milestone 2.
+
+Justifică prioritatea waiver-urilor și tratarea
+referințelor invalide folosind rezultatele testelor.
+
+Păstrează structura și numerotarea tabelului existent.
+
+**AI contribution / where used:** Assisted with documenting
+two technical decisions in `DECISIONS.md`.
+
+- D-23: Approved waiver priority.
+- D-24: Strict traceability validation.
+
+**Verification:**
+
+    Get-Content DECISIONS.md -Tail 2
+
+Evidence:
+- `results/matrix_m2.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+Results:
+- 21 requirements: 15 covered, 6 waived, 0 uncovered.
+- 10 traceability fault tests passed.
+- 66 total automated tests passed.
+
+**Critical evaluation:** Selected decisions supported
+by the actual implementation and test results.
+
+Preserved the existing decision table structure
+and continued its numbering without modifying
+previous decisions.
+
+---
+
+## AI-020 - Milestone 2 Documentation
+
+**Date:** 15.12.2026
+**Task:** M2.10 - Milestone 2 Documentation
+
+### Prompt
+
+Realizează documentația pentru Milestone 2 respectând
+cerințele profesoarei și structura documentului de la M1.
+
+Actualizează componența echipei și documentează
+responsabilitățile și contribuția Studentului B.
+
+Include funcționalitățile implementate, metodele
+de verificare, deciziile tehnice și limitările existente.
+
+**AI contribution / where used:** Assisted with creating
+`docs/M2.md` and documenting Member B's contribution.
+
+**Verification:** Compared the documentation with
+the M2 requirements, existing implementation,
+generated CSV files and automated test logs.
+
+Sources:
+- `docs/M1.md`
+- `DECISIONS.md`
+- `results/matrix_m2.csv`
+- `results/uncovered.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+**Critical evaluation:** Preserved the documentation
+style used at Milestone 1 and updated the team
+structure to include Member C.
+
+Documented only confirmed functionality and identified
+the remaining implementation limitations.
+
+Baseline comparison, blind review results and evaluation
+metrics remain to be completed by the team.
+
+---
+
+## AI-021 - README Update
+
+**Date:** 15.12.2026
+**Task:** M2.11 - README Update
+
+### Prompt (summary)
+
+Actualizează README.md pentru Milestone 2 folosind
+comenzile din run_all.bat, noua componență a echipei,
+fișierele generate și funcționalitățile implementate.
+
+**AI contribution / where used:** Assisted with updating
+`README.md` for the M2 implementation.
+
+**Verification:** Executed the documented matrix generator,
+uncovered report and pytest commands.
+
+**Critical evaluation:** Preserved the existing environment
+configuration and updated the execution instructions.
+Documented the current limitations without claiming
+that offline and Linux execution were fully verified.
+
+---
+
+## AI-022 - Duplicate Verification Row Detection
+
+**Date:** 15.12.2026
+**Task:** M2.12 - Duplicate Row Detection
+
+### Prompt (summary)
+
+Extinde generatorul matricei pentru detectarea
+identificatorilor duplicati din planul de verificare.
+Adauga teste unitare si un test de tip fault injection.
+
+**AI contribution / where used:** Assisted with duplicate
+ID detection using a set in `traceability/matrix_generator.py`
+and test development in `tests/test_matrix_generator.py`
+and `tests/test_faults_traceability.py`.
+
+**Verification:**
+
+- `python -m pytest tests/test_matrix_generator.py -v`
+- `python -m pytest tests/test_faults_traceability.py -v`
+- `.\run_all.bat` -> 69 passed in 1.04s.
+
+**Critical evaluation:** Used a set to detect duplicate
+verification row IDs without changing the existing
+traceability and waiver logic.
+
+Different verification rows can still cover the same
+requirement. Only duplicate row IDs are rejected.
+
+---
