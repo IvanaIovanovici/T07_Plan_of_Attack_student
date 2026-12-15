@@ -131,3 +131,18 @@ def test_missing_approved_waiver():
 
     with pytest.raises(ValueError, match="Waiver mismatch"):
         build_matrix(requirements, rows, waivers)
+
+#verificam daca introducerea unui rand duplicat este detectata
+def test_fault_duplicate_verification_row():
+    requirements = [
+        {"id": "REQ-01"},
+        {"id": "REQ-02"}
+    ]
+
+    verification_rows = [
+        {"id": "VP-01", "spec_refs": ["REQ-01"]},
+        {"id": "VP-01", "spec_refs": ["REQ-02"]}
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate verification row ID"):
+        build_matrix(requirements, verification_rows, {})
