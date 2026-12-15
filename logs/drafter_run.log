@@ -1,4 +1,34 @@
-Drafting SKB-VP-01 for SKB-FUNC-01...
-Drafting SKB-VP-02 for SKB-FUNC-02...
-Drafting SKB-VP-03 for SKB-RST-01...
-Gata! Am salvat 3 rand(uri) in results\generated.vplan.jsonl
+MODEL: models\qwen2.5-1.5b-instruct-q4_k_m.gguf
+MODEL_SHA256: 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
+RUNTIME: tools\llama\llama-cli.exe
+PARAMS: --temp 0 --seed 42 --repeat-penalty 1.08 --repeat-last-n 64 -c 2048 -n 500 --single-turn
+SPEC_FILE: data\approved.spec.jsonl (21 requirements)
+SEMANTIC_CHECK: ENABLED
+
+[PASS] TMR-VP-01 <- TMR-FUNC-102 | prompt=drafter_v2_tmr.txt | waived=True | 16.4s
+[PASS] TMR-VP-02 <- TMR-TIM-103 | prompt=drafter_v2_tmr.txt | waived=True | 15.0s
+[PASS] TMR-VP-03 <- TMR-TIM-104 | prompt=drafter_v2_tmr.txt | waived=True | 16.0s
+[PASS] TMR-VP-04 <- TMR-FUNC-106 | prompt=drafter_v2_tmr.txt | waived=True | 16.1s
+[PASS] TMR-VP-05 <- TMR-FUNC-107 | prompt=drafter_v2_tmr.txt | waived=True | 15.9s
+[PASS] TMR-VP-06 <- TMR-FUNC-108 | prompt=drafter_v2_tmr.txt | waived=True | 15.6s
+[PASS] TMR-VP-07 <- TMR-FUNC-109 | prompt=drafter_v2_tmr.txt | waived=False | 16.9s
+[PASS] TMR-VP-08 <- TMR-REG-110 | prompt=drafter_v2_tmr.txt | waived=False | 16.2s
+[RETRY 1] TMR-VP-09 (TMR-REG-111): rejected -> Cross-IP term 'm_valid' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 'm_ready' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 'm_data' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_valid' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_ready' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_data' found in TMR row 'TMR-VP-09' (field 'check')
+[RETRY 2] TMR-VP-09 (TMR-REG-111): rejected -> Cross-IP term 'm_valid' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 'm_data' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_valid' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_ready' found in TMR row 'TMR-VP-09' (field 'check'); Cross-IP term 's_data' found in TMR row 'TMR-VP-09' (field 'check')
+[RETRY 3] TMR-VP-09 (TMR-REG-111): truncated or missing JSON object
+[RETRIED_OK] TMR-VP-09 <- TMR-REG-111 | prompt=drafter_v2_tmr.txt | waived=False | 66.6s
+[PASS] TMR-VP-10 <- TMR-REG-114 | prompt=drafter_v2_tmr.txt | waived=False | 17.0s
+[PASS] TMR-VP-11 <- TMR-ERR-117 | prompt=drafter_v2_tmr.txt | waived=False | 15.0s
+[PASS] TMR-VP-12 <- TMR-REG-120 | prompt=drafter_v2_tmr.txt | waived=False | 15.4s
+[PASS] TMR-VP-13 <- TMR-RST-01 | prompt=drafter_v2_tmr.txt | waived=False | 13.9s
+[PASS] SKB-VP-01 <- SKB-FUNC-01 | prompt=drafter_v2_skb.txt | waived=False | 15.3s
+[PASS] SKB-VP-02 <- SKB-FUNC-02 | prompt=drafter_v2_skb.txt | waived=False | 14.9s
+[PASS] SKB-VP-03 <- SKB-FUNC-128 | prompt=drafter_v2_skb.txt | waived=False | 16.6s
+[RETRY 1] SKB-VP-04 (SKB-FUNC-130): rejected -> Cross-IP term 'OKAY' found in SKB row 'SKB-VP-04' (field 'check')
+[RETRIED_OK] SKB-VP-04 <- SKB-FUNC-130 | prompt=drafter_v2_skb.txt | waived=False | 32.8s
+[PASS] SKB-VP-05 <- SKB-RST-01 | prompt=drafter_v2_skb.txt | waived=False | 15.0s
+[PASS] SKB-VP-06 <- SKB-FUNC-134 | prompt=drafter_v2_skb.txt | waived=False | 14.1s
+[PASS] SKB-VP-07 <- SKB-TIM-136 | prompt=drafter_v2_skb.txt | waived=False | 14.2s
+[PASS] SKB-VP-08 <- SKB-FUNC-139 | prompt=drafter_v2_skb.txt | waived=False | 15.4s
+
+SUMMARY: drafted=21, retries=4, initial_violations=12
