@@ -717,3 +717,126 @@ Full integration testing is still pending.
 
 ---
 
+## AI-016 - Integration Testing
+
+**Date:** 15.12.2026
+**Task:** M2.06 - Integration Testing
+
+### Prompt
+
+Actualizează testele de integrare realizate la Milestone 1
+pentru a utiliza noua structură a matricei de trasabilitate
+și tratarea waiver-urilor.
+
+Păstrează testele existente și adaugă un test de integrare
+care utilizează datele reale de la Milestone 2.
+
+Adaugă comentarii explicative înaintea fiecărui test.
+
+**AI contribution / where used:** Assisted with updating
+seven existing integration tests and adding a full M2
+integration test in `tests/test_integration.py`.
+
+**Verification:**
+
+    python -m pytest tests/test_integration.py -v
+
+Result: 8 passed, 0 failed.
+
+M2 integration results:
+- Total requirements: 21
+- COVERED: 15
+- WAIVED: 6
+- UNCOVERED: 0
+
+**Critical evaluation:** Preserved the existing integration
+scenarios and adapted them to the new matrix structure.
+
+Used actual M2 data to verify the complete traceability
+workflow and temporary files to preserve original results.
+
+The tests verify structural traceability, not actual
+hardware behaviour.
+
+Full project testing and run_all integration are pending.
+
+---
+
+## AI-017 - Windows Run Script Integration
+
+**Date:** 15.12.2026
+**Task:** M2.07 - Windows Run Script Integration
+
+### Prompt
+
+Actualizează scriptul run_all.bat pentru a integra
+generatorul matricei și raportul cerințelor neacoperite
+realizate la Milestone 2.
+
+Adaugă tratarea waiver-urilor și afișarea numărului
+de cerințe pentru fiecare status.
+
+Păstrează implementarea existentă a Studentului A.
+
+**AI contribution / where used:** Assisted with updating
+the traceability generation step in `run_all.bat`.
+
+**Verification:**
+
+    .\run_all.bat
+
+Result: 66 passed, 0 failed.
+Execution time: 1.18 seconds.
+
+Output files:
+- `results/matrix_m2.csv`
+- `results/uncovered.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+**Critical evaluation:** Preserved the existing model
+execution and offline snapshot mechanism.
+
+Updated only the traceability generation step
+without introducing new dependencies.
+
+The Windows execution completed successfully.
+Linux script integration and fresh-unzip testing
+are still pending.
+
+---
+
+## AI-018 - Linux Run Script Integration
+
+**Date:** 15.12.2026
+**Task:** M2.08 - Linux Run Script Integration
+
+### Prompt
+
+Actualizează scriptul run_all.sh pentru a integra
+generatorul matricei și raportul cerințelor neacoperite
+realizate la Milestone 2.
+
+Păstrează aceeași funcționalitate ca în run_all.bat
+și verifică sintaxa scriptului folosind Git Bash.
+
+**AI contribution / where used:** Assisted with updating
+the traceability generation step in `run_all.sh`.
+
+**Verification:**
+
+    & "C:\Program Files\Git\bin\bash.exe" -n run_all.sh
+    $LASTEXITCODE
+
+Result: 0 (no syntax errors).
+
+**Critical evaluation:** Preserved the existing model
+execution and offline snapshot mechanism.
+
+Maintained consistency between the Windows and Linux
+run scripts without introducing new dependencies.
+
+Bash syntax validation passed. Full execution on
+Linux has not been verified.
+
+---
