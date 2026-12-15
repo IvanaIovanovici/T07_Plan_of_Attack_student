@@ -840,3 +840,115 @@ Bash syntax validation passed. Full execution on
 Linux has not been verified.
 
 ---
+## AI-019 - Technical Decision Documentation
+
+**Date:** 15.12.2026
+**Task:** M2.09 - Technical Decision Documentation
+
+### Prompt
+
+Completează fișierul DECISIONS.md cu două decizii
+tehnice privind implementarea matricei de trasabilitate
+la Milestone 2.
+
+Justifică prioritatea waiver-urilor și tratarea
+referințelor invalide folosind rezultatele testelor.
+
+Păstrează structura și numerotarea tabelului existent.
+
+**AI contribution / where used:** Assisted with documenting
+two technical decisions in `DECISIONS.md`.
+
+- D-23: Approved waiver priority.
+- D-24: Strict traceability validation.
+
+**Verification:**
+
+    Get-Content DECISIONS.md -Tail 2
+
+Evidence:
+- `results/matrix_m2.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+Results:
+- 21 requirements: 15 covered, 6 waived, 0 uncovered.
+- 10 traceability fault tests passed.
+- 66 total automated tests passed.
+
+**Critical evaluation:** Selected decisions supported
+by the actual implementation and test results.
+
+Preserved the existing decision table structure
+and continued its numbering without modifying
+previous decisions.
+
+---
+
+## AI-020 - Milestone 2 Documentation
+
+**Date:** 15.12.2026
+**Task:** M2.10 - Milestone 2 Documentation
+
+### Prompt
+
+Realizează documentația pentru Milestone 2 respectând
+cerințele profesoarei și structura documentului de la M1.
+
+Actualizează componența echipei și documentează
+responsabilitățile și contribuția Studentului B.
+
+Include funcționalitățile implementate, metodele
+de verificare, deciziile tehnice și limitările existente.
+
+**AI contribution / where used:** Assisted with creating
+`docs/M2.md` and documenting Member B's contribution.
+
+**Verification:** Compared the documentation with
+the M2 requirements, existing implementation,
+generated CSV files and automated test logs.
+
+Sources:
+- `docs/M1.md`
+- `DECISIONS.md`
+- `results/matrix_m2.csv`
+- `results/uncovered.csv`
+- `logs/traceability.log`
+- `logs/pytest.log`
+
+**Critical evaluation:** Preserved the documentation
+style used at Milestone 1 and updated the team
+structure to include Member C.
+
+Documented only confirmed functionality and identified
+the remaining implementation limitations.
+
+Baseline comparison, blind review results and evaluation
+metrics remain to be completed by the team.
+
+---
+
+## AI-021 - README Update
+
+**Date:** 15.12.2026
+**Task:** M2.11 - README Update
+
+### Prompt (summary)
+
+Actualizează README.md pentru Milestone 2 folosind
+comenzile din run_all.bat, noua componență a echipei,
+fișierele generate și funcționalitățile implementate.
+
+**AI contribution / where used:** Assisted with updating
+`README.md` for the M2 implementation.
+
+**Verification:** Executed the documented matrix generator,
+uncovered report and pytest commands.
+
+**Critical evaluation:** Preserved the existing environment
+configuration and updated the execution instructions.
+Documented the current limitations without claiming
+that offline and Linux execution were fully verified.
+
+---
+
