@@ -96,6 +96,10 @@ Run the M2 evaluation (automatic part always; human part when `review/review_m2.
 
     python src/eval_review.py
 
+Interim AI-proxy review (labelled, not the independent review; DECISIONS D-32):
+
+    python src/eval_review.py --review review/review_m2_ai_proxy.csv --review-label "AI proxy review (Claude), not independent" --second "" --out-dir results/ai_proxy --log logs/eval_ai_proxy.log
+
 Dry run of the evaluation on a SIMULATED review (never report these numbers):
 
     python src/simulate_review.py --out review/SIMULATED_review_m2.csv
@@ -157,6 +161,7 @@ The matrix generator also rejects duplicate verification-plan row IDs.
 | `results/eval_m2.md` | M2 evaluation report: v1 vs v2 comparison, coverage, blind-review results |
 | `results/eval_m2_items.csv`, `results/eval_m2_fields.csv` | Per-item and per-field review labels (after the blind review) |
 | `logs/eval_m2.log` | Evaluation run log |
+| `results/ai_proxy/eval_m2.md` | Interim AI-proxy review results (not the success metric) |
 
 ## 7. Current Test Results
 

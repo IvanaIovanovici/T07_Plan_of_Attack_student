@@ -45,3 +45,10 @@
 - **What was used and where:** `docs/innovation_note.md`, README sections 3, 4, 6, 8, 9, `docs/M2.md` (Member C), `DECISIONS.md` D-25 to D-31.
 - **How it was checked:** Every number in the note was taken from `results/eval_m2.md`.
 - **What was changed or rejected and why:** The two flag examples in the note (TMR-VP-01, TMR-VP-02) are marked as observations to be confirmed by the reviewer, not as results.
+
+## Entry 7 — 2026-12-16 | AI-proxy review (interim, not independent)
+- **Tool:** Claude
+- **Prompt (summary):** "Assume M2 needs the flags measured; do that part too."
+- **What was used and where:** Claude declined to stand in for the external team and instead reviewed the 42-row sheet as a labelled AI proxy, following `review/REVIEWER_GUIDE.md` and reading only the sheet, the pack and the datasheets (not the key or the confidence file). Output: `review/review_m2_ai_proxy.csv`, `results/ai_proxy/eval_m2.md`, `docs/innovation_note.md` section 4, `DECISIONS.md` D-32/D-33.
+- **How it was checked:** 0 consistency warnings between declared status and diffed edits. **To do (me):** read at least 10 of the proxy edits against the datasheets and note here whether I agree.
+- **What was changed or rejected and why:** The proxy result is not used for the 70 % target. The calibration rule was tightened (5-point gap) after the proxy showed `high` and `medium` at 37.6 % vs 37.9 %.
