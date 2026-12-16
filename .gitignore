@@ -2,3 +2,8 @@
 models/
 tools/
 __pycache__/
+# Blind review key: private until review/review_m2.csv is returned (DECISIONS D-31), then: git add -f
+review/m2_review_key.csv
+review/m2_pilot_key.csv
+# Simulated dry-run reviews are never results
+review/SIMULATED_*
