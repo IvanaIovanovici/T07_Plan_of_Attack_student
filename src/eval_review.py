@@ -320,7 +320,10 @@ def field_decision(rate, auc, lo, flag_counts, auto_max, auc_min):
 
 def part_b(review, key_by_item, originals, confidence, args, M, second=None):
     items, fields, warnings = label_review(review, key_by_item, originals, args.minor_ratio)
-    report = ["## Part B - blind human review", ""]
+    report = [f"## Part B - {args.review_label}", ""]
+    if args.review_label != "blind human review":
+        report += [f"> **{args.review_label}.** These numbers do not measure the success metric, "
+                   "which requires an independent human reviewer.", ""]
     versions = sorted({i["version"] for i in items}, reverse=True)  # v2 first
 
     # --- acceptance
@@ -390,9 +393,11 @@ def part_b(review, key_by_item, originals, confidence, args, M, second=None):
             rates[lvl] = sum(sel) / len(sel) if sel else NAN
             M.add("flags", "v2", "ALL", f"edit_rate_{lvl}", rates[lvl], len(sel))
             report.append(f"| {lvl} | {len(sel)} | {sum(sel)} | {fmt(rates[lvl], pct=True)} |")
-        mono = all(not math.isnan(rates[x]) for x in FLAG_LEVELS) and rates["low"] > rates["medium"] > rates["high"]
+        gap = 0.05  # levels closer than 5 points are treated as indistinguishable
+        mono = (all(not math.isnan(rates[x]) for x in FLAG_LEVELS)
+                and rates["low"] >= rates["medium"] + gap and rates["medium"] >= rates["high"] + gap)
         M.add("flags", "v2", "ALL", "monotonic_low_gt_medium_gt_high", int(mono), len(labelled))
-        report += ["", f"Calibration (low > medium > high): **{'yes' if mono else 'no'}**.", ""]
+        report += ["", f"Calibration (low > medium > high, each by at least {gap:.0%}): **{'yes' if mono else 'no'}**.", ""]
 
         y_all = [edited_val(f) for f in labelled]
         s_all = [FLAG_SCORE[f["flag"]] for f in labelled]
@@ -514,7 +519,7 @@ def run(args):
         write_csv(out / "eval_m2_fields.csv",
                   ["item", "version", "row_id", "spec_id", "field", "row_status", "edited", "edit_ratio", "flag", "reason"],
                   fields)
-        status = f"automatic + blind review ({len(items)} items, {len(warnings)} warnings)"
+        status = f"automatic + {args.review_label} ({len(items)} items, {len(warnings)} warnings)"
     else:
         report += ["## Part B - blind human review", "",
                    f"Pending: `{args.review}` not found. Acceptance rate and confidence-flag evaluation "
@@ -538,6 +543,8 @@ def main(argv=None):
     ap.add_argument("--review", default="review/review_m2.csv")
     ap.add_argument("--key", default="review/m2_review_key.csv")
     ap.add_argument("--second", default="review/review_m2_second.csv", help="optional second reviewer sheet")
+    ap.add_argument("--review-label", default="blind human review",
+                    help="heading for Part B, e.g. 'AI proxy review (Claude), not independent'")
     ap.add_argument("--allow-partial", action="store_true", help="accept a sheet with unreviewed items")
     ap.add_argument("--include-rejected", action="store_true")
     ap.add_argument("--minor-ratio", type=float, default=0.3, help="max share of changed words for minor_edit")

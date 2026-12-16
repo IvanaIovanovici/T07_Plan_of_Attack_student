@@ -81,13 +81,59 @@ reviewer, not counted as results):
    whose flag is ≥ 90 % one level is *human-written* if edited often, since the
    flag cannot point anywhere.
 
-## 4. Results of the blind review
+## 4. Interim measurement: AI-proxy review (not the success metric)
+
+While the external review is pending, the same 42-row sheet was reviewed by an
+AI assistant (Claude) following `review/REVIEWER_GUIDE.md`
+(`review/review_m2_ai_proxy.csv`; results in `results/ai_proxy/eval_m2.md`,
+generated with `--review-label`). **This is not an independent human review**
+and does not count for the 70 % target. It is also only partly blind: the
+assistant wrote the evaluation scripts and had seen the flags of three rows and
+the two examples in section 3. It applied the guide strictly.
+
+| | v1 baseline | v2 drafter |
+|---|---|---|
+| accepted + minor_edit | 0/21 | 0/21 |
+| rejected | 5/21 | 3/21 |
+| `signoff` edited | 100 % | 6 % |
+| `observation` edited | 62 % | 39 % |
+| `stimulus` edited | 62 % | 89 % |
+| `fault_model` edited | 25 % | 39 % |
+| `check` edited | 69 % | 72 % |
+
+Flag evaluation on v2 (126 fields, rejected rows excluded):
+
+| flag | fields | edited |
+|---|---|---|
+| high | 85 | 38 % |
+| medium | 29 | 38 % |
+| low | 12 | 58 % |
+
+Pooled AUROC 0.54 (95 % CI 0.45-0.62); `low` precision 58 %, recall 14 %.
+
+Reading of the proxy result (to be confirmed or refuted by the human review):
+
+- **v2 fixes what it targeted:** v1 copied the example's mutant list ("kills M1,
+  H3") into every signoff and AXI-Lite signals into SKB observations; v2 does not.
+- **v2 is weaker elsewhere:** 7 of 8 SKB stimuli are a generic placeholder ("s_valid/s_data/s_last,
+  m_ready backpressure, rst_n ...") and three TMR fault models describe the
+  opposite of the bug. Under a strict reading neither version is close to 70 %.
+- **The heuristic flags barely beat chance.** `high` and `medium` fields are
+  edited equally often; only the rule `no_ip_or_spec_signal_reference` (4/4 edited)
+  and `required_retry` (2/3) carry signal, while `waived_row_signoff_needs_waiver_check`
+  flagged 4 fields of which none needed an edit. The flags check vocabulary
+  overlap, while most edits fixed meaning (wrong signal, inverted fault model).
+- If the human review confirms this, the decision rule keeps only `requirement`
+  and `signoff` as model-drafted and the next step is a model-internal confidence
+  signal (token log-probabilities) instead of the vocabulary heuristic.
+
+## 5. Results of the blind review
 
 *Pending: filled from `results/eval_m2.md` (Part B) when `review/review_m2.csv`
 is returned.* Expected content: acceptance table v1 vs v2, edit rate per field,
 calibration table, per-field decisions.
 
-## 5. Threats to validity
+## 6. Threats to validity
 
 - **Small sample:** 21 rows per version, 147 flagged fields; per-field AUROC
   rests on ~20 values and its CI is wide. Pooled numbers are the main result.
@@ -96,6 +142,9 @@ calibration table, per-field decisions.
 - **Paired rows:** the reviewer sees two rows for each requirement and may compare
   them; order is random and versions are hidden, so comparisons cannot favour
   one version systematically.
+- **AI-proxy review:** an AI judging AI output, one reviewer, strict reading,
+  partly unblinded (section 4). Used only to test the pipeline end to end and to
+  form hypotheses for the human review.
 - **Heuristic flags:** a negative result says the heuristic is not useful; it
   does not show that model-internal confidence (e.g. token log-probabilities)
   would fail too. That is the next step if the heuristic does not predict edits.

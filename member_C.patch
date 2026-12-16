@@ -15,10 +15,10 @@ index a0e4c0f..d25c14a 100644
 +# Simulated dry-run reviews are never results
 +review/SIMULATED_*
 diff --git a/DECISIONS.md b/DECISIONS.md
-index 5387ad5..db030cb 100644
+index 5387ad5..f782b80 100644
 --- a/DECISIONS.md
 +++ b/DECISIONS.md
-@@ -28,4 +28,11 @@ Evidence = file + line/page you read, or the command you ran and the result file
+@@ -28,4 +28,13 @@ Evidence = file + line/page you read, or the command you ran and the result file
  | D-21 | How to prevent greedy decoding repetition loops and truncated JSON on Qwen2.5-1.5B at --temp 0? | src/drafter.py; logs/drafter_m2.log | Run on all 21 requirements -> results/generated.vplan.jsonl; common/validate.py (21 records, 0 invalid) | Add mild repetition penalty (--repeat-penalty 1.08 --repeat-last-n 64) with a deterministic 4-step fallback schedule (seeds 42..45) and key-alias normalization. | Pure greedy decoding (--temp 0 without repetition penalty) entered an infinite 'CTRL.CTRL = 1' loop on TMR-FUNC-106 and truncated JSON before closing braces; overly high penalties (>=1.25) broke JSON key completeness. | high | Ivana Iovanovici |
  | D-22 | How should run_all enforce model provenance and offline reproducibility without bundling weights? | docs/MODEL.md; src/run_drafter_or_snapshot.py; run_all.bat; run_all.sh | pytest tests/test_faults_drafter.py -> 13 fault tests passed (including missing model and corrupted SHA-256 fallback) | Verify models/qwen2.5-1.5b-instruct-q4_k_m.gguf against the SHA-256 recorded in docs/MODEL.md before live inference; if missing or mismatched, copy and semantically validate the committed snapshot and log 'MODEL NOT RUN, snapshot used'. | Shipping weights violates the 50 MB and no-weights submission rule, while skipping SHA-256 checks risks running unverified or corrupted weights silently. | high | Ivana Iovanovici |
  | D-23 | Should approved waivers take priority over verification row associations? | data/waivers.json; results/generated.vplan.jsonl; traceability/matrix_generator.py | run_all.bat -> results/matrix_m2.csv; logs/traceability.log (21 requirements, 15 covered, 6 waived, 0 uncovered) | Give approved waivers priority over verification row associations. Classify each requirement as COVERED, WAIVED or UNCOVERED. | Classifying every requirement with an associated verification row as COVERED would incorrectly include the six waived TMR requirements. | high | Jurchiță Tiberius-Cristian |
@@ -32,8 +32,10 @@ index 5387ad5..db030cb 100644
 +| D-29 | The blind review is not back yet, but M2 needs a measured baseline comparison by script. | M2 milestone requirements; logs/baseline_v1_m2.log; logs/drafter_m2.log | python src/eval_review.py -> results/eval_m2.csv, results/eval_m2.md (v1 leak rows 8/21 -> v2 0/21; 18.9 -> 27.1 s/row) | Split the evaluation into Part A (automatic: schema, semantic/leak checks via semantic_check_row, gold word-F1, timing, coverage) that always runs in run_all, and Part B (human review) that runs when review/review_m2.csv exists. | Waiting for the review would leave M2 without a results file; reporting leakage from the logs by hand is not reproducible. | high | Căpățînă Alexandru-Eugen |
 +| D-30 | How to decide which fields stay human-written, given 21 rows per version? | docs/innovation_plan.md sec. 3; results/confidence.jsonl (92 high / 39 medium / 16 low) | pytest tests/test_eval_review.py -> logs/pytest.log | Fixed before seeing review data: auto if edit rate < 15 %; assisted if flag AUROC >= 0.70 with bootstrap CI lower bound > 0.5; human otherwise, or when the flag is >= 90 % one level. Pooled metrics are the main result; per-field numbers are reported with CIs. | Choosing thresholds after seeing the results would let us tune the conclusion; point estimates on ~20 values without CIs overstate certainty. | medium | Căpățînă Alexandru-Eugen |
 +| D-31 | Can the private review key be committed before the review is returned? | README.md sec. 1 (public repository); review/m2_review_key.csv | git check-ignore review/m2_review_key.csv | Keep review/m2_review_key.csv and m2_pilot_key.csv out of git (.gitignore) until the reviewer returns the sheet; then commit them with git add -f so the evaluation is reproducible. | The repository is public: a committed key maps anonymous items to versions and breaks the blind review. | high | Căpățînă Alexandru-Eugen |
++| D-32 | The independent review is not back; can flags be measured at all for M2? | M2 milestone requirements; Topic 7 success metric (independent reviewer); review/REVIEWER_GUIDE.md | python src/eval_review.py --review review/review_m2_ai_proxy.csv --review-label "AI proxy review (Claude), not independent" --out-dir results/ai_proxy -> results/ai_proxy/eval_m2.md (pooled AUROC 0.54, CI 0.45-0.62) | Run an AI-proxy review on the same sheet, store it separately (review/review_m2_ai_proxy.csv, results/ai_proxy/), label it in every output and in docs/innovation_note.md section 4, and never use it for the 70 % target. | Presenting an AI review as the independent human review would misreport the success metric; waiting gives no measured flag result at M2. | high | Căpățînă Alexandru-Eugen |
++| D-33 | Should a 0.3-point difference between flag levels count as 'calibrated'? | results/ai_proxy/eval_m2.csv (edit rate high 37.6 %, medium 37.9 %) | pytest tests/test_faults_eval.py::test_calibration_needs_a_visible_gap -> logs/pytest.log | Require each level to differ by at least 5 points (low >= medium + 5, medium >= high + 5). Changed after the AI-proxy run and before the human review is returned. | A strict '>' reported 'calibrated: yes' for two levels with practically equal edit rates. | medium | Căpățînă Alexandru-Eugen |
 diff --git a/README.md b/README.md
-index dd331f0..2fe5b6d 100644
+index dd331f0..76d9ab5 100644
 --- a/README.md
 +++ b/README.md
 @@ -51,7 +51,8 @@ The M2 execution pipeline performs the following steps:
@@ -46,7 +48,7 @@ index dd331f0..2fe5b6d 100644
  
  ### Offline execution
  
-@@ -87,6 +88,23 @@ Generate the uncovered requirements report:
+@@ -87,6 +88,27 @@ Generate the uncovered requirements report:
  
      python -c "from traceability.uncovered_report import generate_uncovered_report; generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/uncovered.csv')"
  
@@ -57,6 +59,10 @@ index dd331f0..2fe5b6d 100644
 +Run the M2 evaluation (automatic part always; human part when `review/review_m2.csv` exists):
 +
 +    python src/eval_review.py
++
++Interim AI-proxy review (labelled, not the independent review; DECISIONS D-32):
++
++    python src/eval_review.py --review review/review_m2_ai_proxy.csv --review-label "AI proxy review (Claude), not independent" --second "" --out-dir results/ai_proxy --log logs/eval_ai_proxy.log
 +
 +Dry run of the evaluation on a SIMULATED review (never report these numbers):
 +
@@ -70,7 +76,7 @@ index dd331f0..2fe5b6d 100644
  Run all automated tests:
  
      python -m pytest -v
-@@ -135,6 +153,10 @@ The matrix generator also rejects duplicate verification-plan row IDs.
+@@ -135,6 +157,11 @@ The matrix generator also rejects duplicate verification-plan row IDs.
  | `logs/validate_generated.log` | Approved requirements and verification-plan validation |
  | `logs/traceability.log` | Traceability execution and coverage counts |
  | `logs/pytest.log` | Automated test results |
@@ -78,10 +84,11 @@ index dd331f0..2fe5b6d 100644
 +| `results/eval_m2.md` | M2 evaluation report: v1 vs v2 comparison, coverage, blind-review results |
 +| `results/eval_m2_items.csv`, `results/eval_m2_fields.csv` | Per-item and per-field review labels (after the blind review) |
 +| `logs/eval_m2.log` | Evaluation run log |
++| `results/ai_proxy/eval_m2.md` | Interim AI-proxy review results (not the success metric) |
  
  ## 7. Current Test Results
  
-@@ -157,6 +179,8 @@ COVERED indicates structural traceability, not successful hardware verification
+@@ -157,6 +184,8 @@ COVERED indicates structural traceability, not successful hardware verification
  - `docs/M2.md` - Milestone 2 documentation.
  - `docs/MODEL.md` - Local model documentation.
  - `docs/innovation_plan.md` - Innovation plan.
@@ -90,7 +97,7 @@ index dd331f0..2fe5b6d 100644
  - `DECISIONS.md` - Technical decisions and supporting evidence.
  - `ai-log/` - Individual AI-use logs.
  
-@@ -164,4 +188,5 @@ COVERED indicates structural traceability, not successful hardware verification
+@@ -164,4 +193,5 @@ COVERED indicates structural traceability, not successful hardware verification
  
  - Full Linux/macOS execution has not yet been verified.
  - Fresh-unzip offline execution remains to be verified.
@@ -99,10 +106,10 @@ index dd331f0..2fe5b6d 100644
 +- `review/m2_review_key.csv` is git-ignored until the review is returned (public repository, DECISIONS D-31). It is regenerated identically by `python src/build_review_pack.py --seed 2026`.
 diff --git a/ai-log/alexandru.md b/ai-log/alexandru.md
 new file mode 100644
-index 0000000..97d7344
+index 0000000..002cc3c
 --- /dev/null
 +++ b/ai-log/alexandru.md
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,54 @@
 +# AI-Use Log — Căpățînă Alexandru-Eugen (Member C)
 +
 +- **AI assistant used:** Claude (Anthropic, claude.ai, December 2026): task breakdown, repository analysis, code generation, tests and documentation drafting.
@@ -150,6 +157,13 @@ index 0000000..97d7344
 +- **What was used and where:** `docs/innovation_note.md`, README sections 3, 4, 6, 8, 9, `docs/M2.md` (Member C), `DECISIONS.md` D-25 to D-31.
 +- **How it was checked:** Every number in the note was taken from `results/eval_m2.md`.
 +- **What was changed or rejected and why:** The two flag examples in the note (TMR-VP-01, TMR-VP-02) are marked as observations to be confirmed by the reviewer, not as results.
++
++## Entry 7 — 2026-12-16 | AI-proxy review (interim, not independent)
++- **Tool:** Claude
++- **Prompt (summary):** "Assume M2 needs the flags measured; do that part too."
++- **What was used and where:** Claude declined to stand in for the external team and instead reviewed the 42-row sheet as a labelled AI proxy, following `review/REVIEWER_GUIDE.md` and reading only the sheet, the pack and the datasheets (not the key or the confidence file). Output: `review/review_m2_ai_proxy.csv`, `results/ai_proxy/eval_m2.md`, `docs/innovation_note.md` section 4, `DECISIONS.md` D-32/D-33.
++- **How it was checked:** 0 consistency warnings between declared status and diffed edits. **To do (me):** read at least 10 of the proxy edits against the datasheets and note here whether I agree.
++- **What was changed or rejected and why:** The proxy result is not used for the 70 % target. The calibration rule was tightened (5-point gap) after the proxy showed `high` and `medium` at 37.6 % vs 37.9 %.
 diff --git a/docs/M2.md b/docs/M2.md
 index 46e9783..fe4423c 100644
 --- a/docs/M2.md
@@ -170,10 +184,10 @@ index 46e9783..fe4423c 100644
  | M1 issue | M2 solution | Evidence |
 diff --git a/docs/innovation_note.md b/docs/innovation_note.md
 new file mode 100644
-index 0000000..71d6b56
+index 0000000..bd77ede
 --- /dev/null
 +++ b/docs/innovation_note.md
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,150 @@
 +# Innovation note (M2 draft) - Topic 7: Plan of Attack
 +
 +Author: Căpățînă Alexandru-Eugen (Member C). Numbers below are produced by
@@ -257,13 +271,59 @@ index 0000000..71d6b56
 +   whose flag is ≥ 90 % one level is *human-written* if edited often, since the
 +   flag cannot point anywhere.
 +
-+## 4. Results of the blind review
++## 4. Interim measurement: AI-proxy review (not the success metric)
++
++While the external review is pending, the same 42-row sheet was reviewed by an
++AI assistant (Claude) following `review/REVIEWER_GUIDE.md`
++(`review/review_m2_ai_proxy.csv`; results in `results/ai_proxy/eval_m2.md`,
++generated with `--review-label`). **This is not an independent human review**
++and does not count for the 70 % target. It is also only partly blind: the
++assistant wrote the evaluation scripts and had seen the flags of three rows and
++the two examples in section 3. It applied the guide strictly.
++
++| | v1 baseline | v2 drafter |
++|---|---|---|
++| accepted + minor_edit | 0/21 | 0/21 |
++| rejected | 5/21 | 3/21 |
++| `signoff` edited | 100 % | 6 % |
++| `observation` edited | 62 % | 39 % |
++| `stimulus` edited | 62 % | 89 % |
++| `fault_model` edited | 25 % | 39 % |
++| `check` edited | 69 % | 72 % |
++
++Flag evaluation on v2 (126 fields, rejected rows excluded):
++
++| flag | fields | edited |
++|---|---|---|
++| high | 85 | 38 % |
++| medium | 29 | 38 % |
++| low | 12 | 58 % |
++
++Pooled AUROC 0.54 (95 % CI 0.45-0.62); `low` precision 58 %, recall 14 %.
++
++Reading of the proxy result (to be confirmed or refuted by the human review):
++
++- **v2 fixes what it targeted:** v1 copied the example's mutant list ("kills M1,
++  H3") into every signoff and AXI-Lite signals into SKB observations; v2 does not.
++- **v2 is weaker elsewhere:** 7 of 8 SKB stimuli are a generic placeholder ("s_valid/s_data/s_last,
++  m_ready backpressure, rst_n ...") and three TMR fault models describe the
++  opposite of the bug. Under a strict reading neither version is close to 70 %.
++- **The heuristic flags barely beat chance.** `high` and `medium` fields are
++  edited equally often; only the rule `no_ip_or_spec_signal_reference` (4/4 edited)
++  and `required_retry` (2/3) carry signal, while `waived_row_signoff_needs_waiver_check`
++  flagged 4 fields of which none needed an edit. The flags check vocabulary
++  overlap, while most edits fixed meaning (wrong signal, inverted fault model).
++- If the human review confirms this, the decision rule keeps only `requirement`
++  and `signoff` as model-drafted and the next step is a model-internal confidence
++  signal (token log-probabilities) instead of the vocabulary heuristic.
++
++## 5. Results of the blind review
 +
 +*Pending: filled from `results/eval_m2.md` (Part B) when `review/review_m2.csv`
 +is returned.* Expected content: acceptance table v1 vs v2, edit rate per field,
 +calibration table, per-field decisions.
 +
-+## 5. Threats to validity
++## 6. Threats to validity
 +
 +- **Small sample:** 21 rows per version, 147 flagged fields; per-field AUROC
 +  rests on ~20 values and its CI is wide. Pooled numbers are the main result.
@@ -272,9 +332,124 @@ index 0000000..71d6b56
 +- **Paired rows:** the reviewer sees two rows for each requirement and may compare
 +  them; order is random and versions are hidden, so comparisons cannot favour
 +  one version systematically.
++- **AI-proxy review:** an AI judging AI output, one reviewer, strict reading,
++  partly unblinded (section 4). Used only to test the pipeline end to end and to
++  form hypotheses for the human review.
 +- **Heuristic flags:** a negative result says the heuristic is not useful; it
 +  does not show that model-internal confidence (e.g. token log-probabilities)
 +  would fail too. That is the next step if the heuristic does not predict edits.
+diff --git a/logs/eval_ai_proxy.log b/logs/eval_ai_proxy.log
+new file mode 100644
+index 0000000..1ca013c
+--- /dev/null
++++ b/logs/eval_ai_proxy.log
+@@ -0,0 +1,106 @@
++Evaluation: automatic + AI proxy review (Claude), not independent (42 items, 0 warnings)
++Wrote results/ai_proxy/eval_m2.csv and results/ai_proxy/eval_m2.md
++
++# M2 evaluation - Topic 7 (Plan of Attack)
++
++Generated by `src/eval_review.py`; do not edit by hand.
++
++## Part A - automatic comparison (baseline v1 vs drafter v2)
++
++| metric | v1 | v2 |
++|---|---|---|
++| rows | 21 | 21 |
++| schema-valid rows | 21/21 | 21/21 |
++| rows with semantic violations | 8/21 | 0/21 |
++| rows with cross-IP leakage | 8/21 (24 terms) | 0/21 (0 terms) |
++| duplicated field texts | 0 | 0 |
++| mean words per field | 11.6 | 9.9 |
++| word-F1 vs gold rows (3 specs) | 0.27 | 0.21 |
++| seconds per row (CPU log) | 18.9 (total 397) | 27.1 (total 569) |
++
++Word-F1 compares each drafted field with the hand-labelled gold row for the same requirement (3 SKB requirements only); it is a weak automatic proxy, not a quality score.
++
++### Coverage (from the traceability matrix)
++
++21/21 requirements covered or waived ({'WAIVED': 6, 'COVERED': 15}) -> target 100 %: **MET**
++
++## Part B - AI proxy review (Claude), not independent
++
++> **AI proxy review (Claude), not independent.** These numbers do not measure the success metric, which requires an independent human reviewer.
++
++### Row acceptance
++
++| version | rows | accepted | minor_edit | major_edit | rejected | accepted + minor (declared) | same, from diff |
++|---|---|---|---|---|---|---|---|
++| v2 | 21 | 0 | 0 | 18 | 3 | 0% | 0% |
++| v1 | 21 | 0 | 0 | 16 | 5 | 0% | 0% |
++
++Target for v2: >= 70% accepted with at most minor edits -> **NOT MET** (0%).
++
++### Edit rate per field
++
++| field | v2 | v1 |
++|---|---|---|
++| requirement | 11% (2/18) | 6% (1/16) |
++| fault_model | 39% (7/18) | 25% (4/16) |
++| coverage_item | 22% (4/18) | 6% (1/16) |
++| stimulus | 89% (16/18) | 62% (10/16) |
++| observation | 39% (7/18) | 62% (10/16) |
++| check | 72% (13/18) | 69% (11/16) |
++| signoff | 6% (1/18) | 100% (16/16) |
++| waiver | 0% (0/18) | 0% (0/16) |
++
++Rejected rows are excluded.
++
++### Confidence flags (v2)
++
++Edit rate per flag level (pooled over the 7 flagged fields):
++
++| flag | fields | edited | edit rate |
++|---|---|---|---|
++| high | 85 | 32 | 38% |
++| medium | 29 | 11 | 38% |
++| low | 12 | 7 | 58% |
++
++Calibration (low > medium > high, each by at least 5%): **no**.
++
++Per field (AUROC: 0.5 = no better than chance; CI = 95 % bootstrap):
++
++| field | edit rate | flags h/m/l | AUROC [CI] | low: P / R | low+med: P / R | decision |
++|---|---|---|---|---|---|---|
++| requirement | 11% | 17/1/0 | 0.47 [0.40, 0.50] | n/a / 0% | 0% / 0% | auto |
++| fault_model | 39% | 17/1/0 | 0.45 [0.35, 0.50] | n/a / 0% | 0% / 0% | human |
++| coverage_item | 22% | 3/15/0 | 0.61 [0.50, 0.73] | n/a / 0% | 27% / 100% | human |
++| stimulus | 89% | 12/4/2 | 0.69 [0.58, 0.81] | 100% / 12% | 100% / 38% | human |
++| observation | 39% | 13/2/3 | 0.53 [0.31, 0.77] | 67% / 29% | 40% / 29% | human |
++| check | 72% | 11/4/3 | 0.54 [0.26, 0.77] | 100% / 23% | 71% / 38% | human |
++| signoff | 6% | 12/2/4 | 0.74 [0.50, 0.91] | 0% / 0% | 17% / 100% | auto |
++| ALL | 40% | 85/29/12 | 0.54 [0.45, 0.62] | 58% / 14% | 44% / 36% |  |
++
++Edit rate per heuristic reason (which rules in `score_row_confidence()` carry signal):
++
++| reason | flag | fields | edit rate |
++|---|---|---|---|
++| grounded_in_spec_and_ip_vocab | high | 85 | 38% |
++| plausible_but_partially_generic | medium | 29 | 38% |
++| no_ip_or_spec_signal_reference | low | 4 | 100% |
++| waived_row_signoff_needs_waiver_check | low | 4 | 0% |
++| required_retry | low | 3 | 67% |
++| too_short_or_placeholder | low | 1 | 100% |
++
++### Decision per field
++
++Rules: auto if edit rate < 15%; assisted if the flag reaches AUROC >= 0.7 with CI lower bound > 0.5; otherwise human-written.
++
++- **requirement**: auto - edited in 11% of rows (< 15%)
++- **fault_model**: human - edited often; flag is almost constant, so it cannot point the reviewer anywhere
++- **coverage_item**: human - edited often and the flag does not reliably predict which rows
++- **stimulus**: human - edited often and the flag does not reliably predict which rows
++- **observation**: human - edited often and the flag does not reliably predict which rows
++- **check**: human - edited often and the flag does not reliably predict which rows
++- **signoff**: auto - edited in 6% of rows (< 15%)
++
++### Consistency warnings (0)
++
++- none
++
 diff --git a/logs/eval_m2.log b/logs/eval_m2.log
 new file mode 100644
 index 0000000..7c0e137
@@ -311,6 +486,665 @@ index 0000000..7c0e137
 +
 +Pending: `review/review_m2.csv` not found. Acceptance rate and confidence-flag evaluation will be added when the reviewer returns the sheet.
 +
+diff --git a/results/ai_proxy/eval_m2.csv b/results/ai_proxy/eval_m2.csv
+new file mode 100644
+index 0000000..71092e9
+--- /dev/null
++++ b/results/ai_proxy/eval_m2.csv
+@@ -0,0 +1,153 @@
++section,version,field,metric,value,n
++auto,v1,,rows,21,21
++auto,v1,,schema_valid_rate,1.0,21
++auto,v1,,rows_with_semantic_violations,8,21
++auto,v1,,rows_with_cross_ip_leak,8,21
++auto,v1,,cross_ip_leak_terms,24,21
++auto,v1,,duplicated_fields,0,147
++auto,v1,,mean_words_per_field,11.6054,147
++gold,v1,requirement,word_f1[SKB-FUNC-01],0.6957,1
++gold,v1,fault_model,word_f1[SKB-FUNC-01],0.375,1
++gold,v1,coverage_item,word_f1[SKB-FUNC-01],0.1818,1
++gold,v1,stimulus,word_f1[SKB-FUNC-01],0.0,1
++gold,v1,observation,word_f1[SKB-FUNC-01],0.0,1
++gold,v1,check,word_f1[SKB-FUNC-01],0.1765,1
++gold,v1,signoff,word_f1[SKB-FUNC-01],0.4444,1
++gold,v1,requirement,word_f1[SKB-FUNC-02],0.5517,1
++gold,v1,fault_model,word_f1[SKB-FUNC-02],0.2,1
++gold,v1,coverage_item,word_f1[SKB-FUNC-02],0.0,1
++gold,v1,stimulus,word_f1[SKB-FUNC-02],0.3226,1
++gold,v1,observation,word_f1[SKB-FUNC-02],0.1429,1
++gold,v1,check,word_f1[SKB-FUNC-02],0.0,1
++gold,v1,signoff,word_f1[SKB-FUNC-02],0.4,1
++gold,v1,requirement,word_f1[SKB-RST-01],0.8421,1
++gold,v1,fault_model,word_f1[SKB-RST-01],0.2105,1
++gold,v1,coverage_item,word_f1[SKB-RST-01],0.0769,1
++gold,v1,stimulus,word_f1[SKB-RST-01],0.069,1
++gold,v1,observation,word_f1[SKB-RST-01],0.25,1
++gold,v1,check,word_f1[SKB-RST-01],0.1905,1
++gold,v1,signoff,word_f1[SKB-RST-01],0.4545,1
++gold,v1,,mean_word_f1_vs_gold,0.2659,21
++timing,v1,,mean_seconds_per_row,18.919,21
++timing,v1,,total_seconds,397.3,21
++auto,v2,,rows,21,21
++auto,v2,,schema_valid_rate,1.0,21
++auto,v2,,rows_with_semantic_violations,0,21
++auto,v2,,rows_with_cross_ip_leak,0,21
++auto,v2,,cross_ip_leak_terms,0,21
++auto,v2,,duplicated_fields,0,147
++auto,v2,,mean_words_per_field,9.8571,147
++gold,v2,requirement,word_f1[SKB-FUNC-01],0.6957,1
++gold,v2,fault_model,word_f1[SKB-FUNC-01],0.1111,1
++gold,v2,coverage_item,word_f1[SKB-FUNC-01],0.0,1
++gold,v2,stimulus,word_f1[SKB-FUNC-01],0.087,1
++gold,v2,observation,word_f1[SKB-FUNC-01],0.1667,1
++gold,v2,check,word_f1[SKB-FUNC-01],0.0645,1
++gold,v2,signoff,word_f1[SKB-FUNC-01],0.0667,1
++gold,v2,requirement,word_f1[SKB-FUNC-02],0.5517,1
++gold,v2,fault_model,word_f1[SKB-FUNC-02],0.2857,1
++gold,v2,coverage_item,word_f1[SKB-FUNC-02],0.0,1
++gold,v2,stimulus,word_f1[SKB-FUNC-02],0.087,1
++gold,v2,observation,word_f1[SKB-FUNC-02],0.7273,1
++gold,v2,check,word_f1[SKB-FUNC-02],0.0556,1
++gold,v2,signoff,word_f1[SKB-FUNC-02],0.0,1
++gold,v2,requirement,word_f1[SKB-RST-01],0.8421,1
++gold,v2,fault_model,word_f1[SKB-RST-01],0.25,1
++gold,v2,coverage_item,word_f1[SKB-RST-01],0.0,1
++gold,v2,stimulus,word_f1[SKB-RST-01],0.0769,1
++gold,v2,observation,word_f1[SKB-RST-01],0.1818,1
++gold,v2,check,word_f1[SKB-RST-01],0.0952,1
++gold,v2,signoff,word_f1[SKB-RST-01],0.069,1
++gold,v2,,mean_word_f1_vs_gold,0.2102,21
++timing,v2,,mean_seconds_per_row,27.0952,21
++timing,v2,,total_seconds,569.0,21
++coverage,v2,,covered_or_waived_rate,1.0,21
++coverage,v2,,count_COVERED,15,21
++coverage,v2,,count_WAIVED,6,21
++acceptance,v2,,count_accepted,0,21
++acceptance,v2,,count_minor_edit,0,21
++acceptance,v2,,count_major_edit,18,21
++acceptance,v2,,count_rejected,3,21
++acceptance,v2,,accept_rate_declared,0.0,21
++acceptance,v2,,accept_rate_from_diff,0.0,21
++acceptance,v1,,count_accepted,0,21
++acceptance,v1,,count_minor_edit,0,21
++acceptance,v1,,count_major_edit,16,21
++acceptance,v1,,count_rejected,5,21
++acceptance,v1,,accept_rate_declared,0.0,21
++acceptance,v1,,accept_rate_from_diff,0.0,21
++edit_rate,v2,requirement,edit_rate,0.1111,18
++edit_rate,v1,requirement,edit_rate,0.0625,16
++edit_rate,v2,fault_model,edit_rate,0.3889,18
++edit_rate,v1,fault_model,edit_rate,0.25,16
++edit_rate,v2,coverage_item,edit_rate,0.2222,18
++edit_rate,v1,coverage_item,edit_rate,0.0625,16
++edit_rate,v2,stimulus,edit_rate,0.8889,18
++edit_rate,v1,stimulus,edit_rate,0.625,16
++edit_rate,v2,observation,edit_rate,0.3889,18
++edit_rate,v1,observation,edit_rate,0.625,16
++edit_rate,v2,check,edit_rate,0.7222,18
++edit_rate,v1,check,edit_rate,0.6875,16
++edit_rate,v2,signoff,edit_rate,0.0556,18
++edit_rate,v1,signoff,edit_rate,1.0,16
++edit_rate,v2,waiver,edit_rate,0.0,18
++edit_rate,v1,waiver,edit_rate,0.0,16
++flags,v2,ALL,edit_rate_high,0.3765,85
++flags,v2,ALL,edit_rate_medium,0.3793,29
++flags,v2,ALL,edit_rate_low,0.5833,12
++flags,v2,ALL,monotonic_low_gt_medium_gt_high,0,126
++flags,v2,ALL,auroc,0.538,126
++flags,v2,ALL,auroc_ci_low,0.452,126
++flags,v2,ALL,auroc_ci_high,0.6239,126
++flags,v2,ALL,precision_low,0.5833,126
++flags,v2,ALL,recall_low,0.14,126
++flags,v2,ALL,precision_low_or_medium,0.439,126
++flags,v2,ALL,recall_low_or_medium,0.36,126
++flags,v2,requirement,auroc,0.4688,18
++flags,v2,requirement,auroc_ci_low,0.4,18
++flags,v2,requirement,auroc_ci_high,0.5,18
++flags,v2,requirement,precision_low,n/a,18
++flags,v2,requirement,recall_low,0.0,18
++decision,v2,requirement,auto,edited in 11% of rows (< 15%),18
++flags,v2,fault_model,auroc,0.4545,18
++flags,v2,fault_model,auroc_ci_low,0.35,18
++flags,v2,fault_model,auroc_ci_high,0.5,18
++flags,v2,fault_model,precision_low,n/a,18
++flags,v2,fault_model,recall_low,0.0,18
++decision,v2,fault_model,human,"edited often; flag is almost constant, so it cannot point the reviewer anywhere",18
++flags,v2,coverage_item,auroc,0.6071,18
++flags,v2,coverage_item,auroc_ci_low,0.5,18
++flags,v2,coverage_item,auroc_ci_high,0.7273,18
++flags,v2,coverage_item,precision_low,n/a,18
++flags,v2,coverage_item,recall_low,0.0,18
++decision,v2,coverage_item,human,edited often and the flag does not reliably predict which rows,18
++flags,v2,stimulus,auroc,0.6875,18
++flags,v2,stimulus,auroc_ci_low,0.5833,18
++flags,v2,stimulus,auroc_ci_high,0.8125,18
++flags,v2,stimulus,precision_low,1.0,18
++flags,v2,stimulus,recall_low,0.125,18
++decision,v2,stimulus,human,edited often and the flag does not reliably predict which rows,18
++flags,v2,observation,auroc,0.5325,18
++flags,v2,observation,auroc_ci_low,0.3077,18
++flags,v2,observation,auroc_ci_high,0.7662,18
++flags,v2,observation,precision_low,0.6667,18
++flags,v2,observation,recall_low,0.2857,18
++decision,v2,observation,human,edited often and the flag does not reliably predict which rows,18
++flags,v2,check,auroc,0.5385,18
++flags,v2,check,auroc_ci_low,0.2589,18
++flags,v2,check,auroc_ci_high,0.7667,18
++flags,v2,check,precision_low,1.0,18
++flags,v2,check,recall_low,0.2308,18
++decision,v2,check,human,edited often and the flag does not reliably predict which rows,18
++flags,v2,signoff,auroc,0.7353,18
++flags,v2,signoff,auroc_ci_low,0.5,18
++flags,v2,signoff,auroc_ci_high,0.9118,18
++flags,v2,signoff,precision_low,0.0,18
++flags,v2,signoff,recall_low,0.0,18
++decision,v2,signoff,auto,edited in 6% of rows (< 15%),18
++flags_reason,v2,high,grounded_in_spec_and_ip_vocab,0.3765,85
++flags_reason,v2,medium,plausible_but_partially_generic,0.3793,29
++flags_reason,v2,low,no_ip_or_spec_signal_reference,1.0,4
++flags_reason,v2,low,waived_row_signoff_needs_waiver_check,0.0,4
++flags_reason,v2,low,required_retry,0.6667,3
++flags_reason,v2,low,too_short_or_placeholder,1.0,1
+diff --git a/results/ai_proxy/eval_m2.md b/results/ai_proxy/eval_m2.md
+new file mode 100644
+index 0000000..bd9eab2
+--- /dev/null
++++ b/results/ai_proxy/eval_m2.md
+@@ -0,0 +1,102 @@
++# M2 evaluation - Topic 7 (Plan of Attack)
++
++Generated by `src/eval_review.py`; do not edit by hand.
++
++## Part A - automatic comparison (baseline v1 vs drafter v2)
++
++| metric | v1 | v2 |
++|---|---|---|
++| rows | 21 | 21 |
++| schema-valid rows | 21/21 | 21/21 |
++| rows with semantic violations | 8/21 | 0/21 |
++| rows with cross-IP leakage | 8/21 (24 terms) | 0/21 (0 terms) |
++| duplicated field texts | 0 | 0 |
++| mean words per field | 11.6 | 9.9 |
++| word-F1 vs gold rows (3 specs) | 0.27 | 0.21 |
++| seconds per row (CPU log) | 18.9 (total 397) | 27.1 (total 569) |
++
++Word-F1 compares each drafted field with the hand-labelled gold row for the same requirement (3 SKB requirements only); it is a weak automatic proxy, not a quality score.
++
++### Coverage (from the traceability matrix)
++
++21/21 requirements covered or waived ({'WAIVED': 6, 'COVERED': 15}) -> target 100 %: **MET**
++
++## Part B - AI proxy review (Claude), not independent
++
++> **AI proxy review (Claude), not independent.** These numbers do not measure the success metric, which requires an independent human reviewer.
++
++### Row acceptance
++
++| version | rows | accepted | minor_edit | major_edit | rejected | accepted + minor (declared) | same, from diff |
++|---|---|---|---|---|---|---|---|
++| v2 | 21 | 0 | 0 | 18 | 3 | 0% | 0% |
++| v1 | 21 | 0 | 0 | 16 | 5 | 0% | 0% |
++
++Target for v2: >= 70% accepted with at most minor edits -> **NOT MET** (0%).
++
++### Edit rate per field
++
++| field | v2 | v1 |
++|---|---|---|
++| requirement | 11% (2/18) | 6% (1/16) |
++| fault_model | 39% (7/18) | 25% (4/16) |
++| coverage_item | 22% (4/18) | 6% (1/16) |
++| stimulus | 89% (16/18) | 62% (10/16) |
++| observation | 39% (7/18) | 62% (10/16) |
++| check | 72% (13/18) | 69% (11/16) |
++| signoff | 6% (1/18) | 100% (16/16) |
++| waiver | 0% (0/18) | 0% (0/16) |
++
++Rejected rows are excluded.
++
++### Confidence flags (v2)
++
++Edit rate per flag level (pooled over the 7 flagged fields):
++
++| flag | fields | edited | edit rate |
++|---|---|---|---|
++| high | 85 | 32 | 38% |
++| medium | 29 | 11 | 38% |
++| low | 12 | 7 | 58% |
++
++Calibration (low > medium > high, each by at least 5%): **no**.
++
++Per field (AUROC: 0.5 = no better than chance; CI = 95 % bootstrap):
++
++| field | edit rate | flags h/m/l | AUROC [CI] | low: P / R | low+med: P / R | decision |
++|---|---|---|---|---|---|---|
++| requirement | 11% | 17/1/0 | 0.47 [0.40, 0.50] | n/a / 0% | 0% / 0% | auto |
++| fault_model | 39% | 17/1/0 | 0.45 [0.35, 0.50] | n/a / 0% | 0% / 0% | human |
++| coverage_item | 22% | 3/15/0 | 0.61 [0.50, 0.73] | n/a / 0% | 27% / 100% | human |
++| stimulus | 89% | 12/4/2 | 0.69 [0.58, 0.81] | 100% / 12% | 100% / 38% | human |
++| observation | 39% | 13/2/3 | 0.53 [0.31, 0.77] | 67% / 29% | 40% / 29% | human |
++| check | 72% | 11/4/3 | 0.54 [0.26, 0.77] | 100% / 23% | 71% / 38% | human |
++| signoff | 6% | 12/2/4 | 0.74 [0.50, 0.91] | 0% / 0% | 17% / 100% | auto |
++| ALL | 40% | 85/29/12 | 0.54 [0.45, 0.62] | 58% / 14% | 44% / 36% |  |
++
++Edit rate per heuristic reason (which rules in `score_row_confidence()` carry signal):
++
++| reason | flag | fields | edit rate |
++|---|---|---|---|
++| grounded_in_spec_and_ip_vocab | high | 85 | 38% |
++| plausible_but_partially_generic | medium | 29 | 38% |
++| no_ip_or_spec_signal_reference | low | 4 | 100% |
++| waived_row_signoff_needs_waiver_check | low | 4 | 0% |
++| required_retry | low | 3 | 67% |
++| too_short_or_placeholder | low | 1 | 100% |
++
++### Decision per field
++
++Rules: auto if edit rate < 15%; assisted if the flag reaches AUROC >= 0.7 with CI lower bound > 0.5; otherwise human-written.
++
++- **requirement**: auto - edited in 11% of rows (< 15%)
++- **fault_model**: human - edited often; flag is almost constant, so it cannot point the reviewer anywhere
++- **coverage_item**: human - edited often and the flag does not reliably predict which rows
++- **stimulus**: human - edited often and the flag does not reliably predict which rows
++- **observation**: human - edited often and the flag does not reliably predict which rows
++- **check**: human - edited often and the flag does not reliably predict which rows
++- **signoff**: auto - edited in 6% of rows (< 15%)
++
++### Consistency warnings (0)
++
++- none
+diff --git a/results/ai_proxy/eval_m2_fields.csv b/results/ai_proxy/eval_m2_fields.csv
+new file mode 100644
+index 0000000..083e9d0
+--- /dev/null
++++ b/results/ai_proxy/eval_m2_fields.csv
+@@ -0,0 +1,337 @@
++item,version,row_id,spec_id,field,row_status,edited,edit_ratio,flag,reason
++R01,v2,SKB-VP-05,SKB-RST-01,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R01,v2,SKB-VP-05,SKB-RST-01,fault_model,major_edit,1,0.938,high,grounded_in_spec_and_ip_vocab
++R01,v2,SKB-VP-05,SKB-RST-01,coverage_item,major_edit,1,1.0,medium,plausible_but_partially_generic
++R01,v2,SKB-VP-05,SKB-RST-01,stimulus,major_edit,1,0.941,medium,plausible_but_partially_generic
++R01,v2,SKB-VP-05,SKB-RST-01,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R01,v2,SKB-VP-05,SKB-RST-01,check,major_edit,1,0.786,high,grounded_in_spec_and_ip_vocab
++R01,v2,SKB-VP-05,SKB-RST-01,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R01,v2,SKB-VP-05,SKB-RST-01,waiver,major_edit,0,0.0,,
++R02,v2,SKB-VP-03,SKB-FUNC-128,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R02,v2,SKB-VP-03,SKB-FUNC-128,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R02,v2,SKB-VP-03,SKB-FUNC-128,coverage_item,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R02,v2,SKB-VP-03,SKB-FUNC-128,stimulus,major_edit,1,0.875,medium,plausible_but_partially_generic
++R02,v2,SKB-VP-03,SKB-FUNC-128,observation,major_edit,0,0.0,medium,plausible_but_partially_generic
++R02,v2,SKB-VP-03,SKB-FUNC-128,check,major_edit,1,1.0,medium,plausible_but_partially_generic
++R02,v2,SKB-VP-03,SKB-FUNC-128,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R02,v2,SKB-VP-03,SKB-FUNC-128,waiver,major_edit,0,0.0,,
++R03,v2,TMR-VP-13,TMR-RST-01,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,coverage_item,major_edit,1,1.0,medium,plausible_but_partially_generic
++R03,v2,TMR-VP-13,TMR-RST-01,stimulus,major_edit,1,0.947,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,observation,major_edit,1,0.941,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,check,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R03,v2,TMR-VP-13,TMR-RST-01,waiver,major_edit,0,0.0,,
++R04,v2,SKB-VP-04,SKB-FUNC-130,requirement,rejected,0,0.0,medium,plausible_but_partially_generic
++R04,v2,SKB-VP-04,SKB-FUNC-130,fault_model,rejected,0,0.0,medium,plausible_but_partially_generic
++R04,v2,SKB-VP-04,SKB-FUNC-130,coverage_item,rejected,0,0.0,medium,plausible_but_partially_generic
++R04,v2,SKB-VP-04,SKB-FUNC-130,stimulus,rejected,0,0.0,low,required_retry
++R04,v2,SKB-VP-04,SKB-FUNC-130,observation,rejected,0,0.0,low,required_retry
++R04,v2,SKB-VP-04,SKB-FUNC-130,check,rejected,0,0.0,low,required_retry
++R04,v2,SKB-VP-04,SKB-FUNC-130,signoff,rejected,0,0.0,medium,plausible_but_partially_generic
++R04,v2,SKB-VP-04,SKB-FUNC-130,waiver,rejected,0,0.0,,
++R05,v2,TMR-VP-10,TMR-REG-114,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,fault_model,major_edit,1,0.875,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R05,v2,TMR-VP-10,TMR-REG-114,stimulus,major_edit,1,0.722,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,observation,major_edit,1,1.0,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,check,major_edit,1,0.923,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R05,v2,TMR-VP-10,TMR-REG-114,waiver,major_edit,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,requirement,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,fault_model,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,coverage_item,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,stimulus,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,observation,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,check,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,signoff,rejected,0,0.0,,
++R06,v1,TMR-VP-06,TMR-FUNC-108,waiver,rejected,0,0.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,requirement,major_edit,0,0.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,fault_model,major_edit,0,0.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,coverage_item,major_edit,1,1.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,stimulus,major_edit,1,1.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,observation,major_edit,1,0.8,,
++R07,v1,SKB-VP-05,SKB-RST-01,check,major_edit,0,0.0,,
++R07,v1,SKB-VP-05,SKB-RST-01,signoff,major_edit,1,0.273,,
++R07,v1,SKB-VP-05,SKB-RST-01,waiver,major_edit,0,0.0,,
++R08,v2,TMR-VP-06,TMR-FUNC-108,requirement,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R08,v2,TMR-VP-06,TMR-FUNC-108,fault_model,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R08,v2,TMR-VP-06,TMR-FUNC-108,coverage_item,rejected,0,0.0,medium,plausible_but_partially_generic
++R08,v2,TMR-VP-06,TMR-FUNC-108,stimulus,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R08,v2,TMR-VP-06,TMR-FUNC-108,observation,rejected,0,0.0,medium,plausible_but_partially_generic
++R08,v2,TMR-VP-06,TMR-FUNC-108,check,rejected,0,0.0,medium,plausible_but_partially_generic
++R08,v2,TMR-VP-06,TMR-FUNC-108,signoff,rejected,0,0.0,low,waived_row_signoff_needs_waiver_check
++R08,v2,TMR-VP-06,TMR-FUNC-108,waiver,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,requirement,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,fault_model,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,coverage_item,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,stimulus,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,observation,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,check,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,signoff,rejected,0,0.0,,
++R09,v1,SKB-VP-06,SKB-FUNC-134,waiver,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,requirement,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,fault_model,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,coverage_item,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,stimulus,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,observation,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,check,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,signoff,rejected,0,0.0,,
++R10,v1,SKB-VP-02,SKB-FUNC-02,waiver,rejected,0,0.0,,
++R11,v2,TMR-VP-12,TMR-REG-120,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R11,v2,TMR-VP-12,TMR-REG-120,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R11,v2,TMR-VP-12,TMR-REG-120,coverage_item,major_edit,1,1.0,medium,plausible_but_partially_generic
++R11,v2,TMR-VP-12,TMR-REG-120,stimulus,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R11,v2,TMR-VP-12,TMR-REG-120,observation,major_edit,1,0.923,low,no_ip_or_spec_signal_reference
++R11,v2,TMR-VP-12,TMR-REG-120,check,major_edit,1,0.941,low,no_ip_or_spec_signal_reference
++R11,v2,TMR-VP-12,TMR-REG-120,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R11,v2,TMR-VP-12,TMR-REG-120,waiver,major_edit,0,0.0,,
++R12,v1,TMR-VP-10,TMR-REG-114,requirement,major_edit,0,0.0,,
++R12,v1,TMR-VP-10,TMR-REG-114,fault_model,major_edit,0,0.0,,
++R12,v1,TMR-VP-10,TMR-REG-114,coverage_item,major_edit,0,0.0,,
++R12,v1,TMR-VP-10,TMR-REG-114,stimulus,major_edit,0,0.0,,
++R12,v1,TMR-VP-10,TMR-REG-114,observation,major_edit,1,0.909,,
++R12,v1,TMR-VP-10,TMR-REG-114,check,major_edit,1,0.917,,
++R12,v1,TMR-VP-10,TMR-REG-114,signoff,major_edit,1,0.273,,
++R12,v1,TMR-VP-10,TMR-REG-114,waiver,major_edit,0,0.0,,
++R13,v2,SKB-VP-02,SKB-FUNC-02,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R13,v2,SKB-VP-02,SKB-FUNC-02,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R13,v2,SKB-VP-02,SKB-FUNC-02,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R13,v2,SKB-VP-02,SKB-FUNC-02,stimulus,major_edit,1,1.0,high,grounded_in_spec_and_ip_vocab
++R13,v2,SKB-VP-02,SKB-FUNC-02,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R13,v2,SKB-VP-02,SKB-FUNC-02,check,major_edit,1,0.889,low,no_ip_or_spec_signal_reference
++R13,v2,SKB-VP-02,SKB-FUNC-02,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R13,v2,SKB-VP-02,SKB-FUNC-02,waiver,major_edit,0,0.0,,
++R14,v2,TMR-VP-01,TMR-FUNC-102,requirement,major_edit,1,0.353,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,coverage_item,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,stimulus,major_edit,1,0.632,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,check,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R14,v2,TMR-VP-01,TMR-FUNC-102,signoff,major_edit,0,0.0,low,waived_row_signoff_needs_waiver_check
++R14,v2,TMR-VP-01,TMR-FUNC-102,waiver,major_edit,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,requirement,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,fault_model,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,coverage_item,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,stimulus,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,observation,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,check,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,signoff,rejected,0,0.0,,
++R15,v1,TMR-VP-11,TMR-ERR-117,waiver,rejected,0,0.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,requirement,major_edit,0,0.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,fault_model,major_edit,1,1.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,coverage_item,major_edit,0,0.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,stimulus,major_edit,0,0.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,observation,major_edit,0,0.0,,
++R16,v1,TMR-VP-09,TMR-REG-111,check,major_edit,1,0.692,,
++R16,v1,TMR-VP-09,TMR-REG-111,signoff,major_edit,1,0.273,,
++R16,v1,TMR-VP-09,TMR-REG-111,waiver,major_edit,0,0.0,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,requirement,major_edit,0,0.0,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,fault_model,major_edit,0,0.0,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,coverage_item,major_edit,0,0.0,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,stimulus,major_edit,1,0.944,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,observation,major_edit,1,0.8,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,check,major_edit,1,1.0,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,signoff,major_edit,1,0.273,,
++R17,v1,TMR-VP-04,TMR-FUNC-106,waiver,major_edit,0,0.0,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,requirement,major_edit,0,0.0,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,fault_model,major_edit,1,0.938,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,coverage_item,major_edit,0,0.0,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,stimulus,major_edit,1,0.909,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,observation,major_edit,0,0.0,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,check,major_edit,1,0.688,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,signoff,major_edit,1,0.273,,
++R18,v1,TMR-VP-01,TMR-FUNC-102,waiver,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,requirement,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,fault_model,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,coverage_item,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,stimulus,major_edit,1,0.824,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,observation,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,check,major_edit,0,0.0,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,signoff,major_edit,1,0.273,,
++R19,v1,TMR-VP-05,TMR-FUNC-107,waiver,major_edit,0,0.0,,
++R20,v2,TMR-VP-09,TMR-REG-111,requirement,major_edit,0,0.0,medium,plausible_but_partially_generic
++R20,v2,TMR-VP-09,TMR-REG-111,fault_model,major_edit,0,0.0,medium,plausible_but_partially_generic
++R20,v2,TMR-VP-09,TMR-REG-111,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R20,v2,TMR-VP-09,TMR-REG-111,stimulus,major_edit,1,1.0,low,required_retry
++R20,v2,TMR-VP-09,TMR-REG-111,observation,major_edit,0,0.0,low,required_retry
++R20,v2,TMR-VP-09,TMR-REG-111,check,major_edit,1,0.929,low,required_retry
++R20,v2,TMR-VP-09,TMR-REG-111,signoff,major_edit,0,0.0,medium,plausible_but_partially_generic
++R20,v2,TMR-VP-09,TMR-REG-111,waiver,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,requirement,major_edit,1,0.267,,
++R21,v1,TMR-VP-03,TMR-TIM-104,fault_model,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,coverage_item,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,stimulus,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,observation,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,check,major_edit,0,0.0,,
++R21,v1,TMR-VP-03,TMR-TIM-104,signoff,major_edit,1,0.273,,
++R21,v1,TMR-VP-03,TMR-TIM-104,waiver,major_edit,0,0.0,,
++R22,v2,TMR-VP-05,TMR-FUNC-107,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R22,v2,TMR-VP-05,TMR-FUNC-107,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R22,v2,TMR-VP-05,TMR-FUNC-107,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R22,v2,TMR-VP-05,TMR-FUNC-107,stimulus,major_edit,1,0.833,medium,plausible_but_partially_generic
++R22,v2,TMR-VP-05,TMR-FUNC-107,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R22,v2,TMR-VP-05,TMR-FUNC-107,check,major_edit,1,1.0,medium,plausible_but_partially_generic
++R22,v2,TMR-VP-05,TMR-FUNC-107,signoff,major_edit,0,0.0,low,waived_row_signoff_needs_waiver_check
++R22,v2,TMR-VP-05,TMR-FUNC-107,waiver,major_edit,0,0.0,,
++R23,v2,SKB-VP-01,SKB-FUNC-01,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,fault_model,major_edit,1,0.9,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R23,v2,SKB-VP-01,SKB-FUNC-01,stimulus,major_edit,1,0.917,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,observation,major_edit,1,0.429,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,check,major_edit,1,0.667,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R23,v2,SKB-VP-01,SKB-FUNC-01,waiver,major_edit,0,0.0,,
++R24,v2,TMR-VP-02,TMR-TIM-103,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R24,v2,TMR-VP-02,TMR-TIM-103,fault_model,major_edit,1,0.5,high,grounded_in_spec_and_ip_vocab
++R24,v2,TMR-VP-02,TMR-TIM-103,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R24,v2,TMR-VP-02,TMR-TIM-103,stimulus,major_edit,1,0.4,high,grounded_in_spec_and_ip_vocab
++R24,v2,TMR-VP-02,TMR-TIM-103,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R24,v2,TMR-VP-02,TMR-TIM-103,check,major_edit,0,0.0,medium,plausible_but_partially_generic
++R24,v2,TMR-VP-02,TMR-TIM-103,signoff,major_edit,0,0.0,low,waived_row_signoff_needs_waiver_check
++R24,v2,TMR-VP-02,TMR-TIM-103,waiver,major_edit,0,0.0,,
++R25,v2,TMR-VP-08,TMR-REG-110,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R25,v2,TMR-VP-08,TMR-REG-110,stimulus,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,check,major_edit,1,0.889,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R25,v2,TMR-VP-08,TMR-REG-110,waiver,major_edit,0,0.0,,
++R26,v2,SKB-VP-07,SKB-TIM-136,requirement,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R26,v2,SKB-VP-07,SKB-TIM-136,fault_model,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R26,v2,SKB-VP-07,SKB-TIM-136,coverage_item,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R26,v2,SKB-VP-07,SKB-TIM-136,stimulus,rejected,0,0.0,medium,plausible_but_partially_generic
++R26,v2,SKB-VP-07,SKB-TIM-136,observation,rejected,0,0.0,medium,plausible_but_partially_generic
++R26,v2,SKB-VP-07,SKB-TIM-136,check,rejected,0,0.0,medium,plausible_but_partially_generic
++R26,v2,SKB-VP-07,SKB-TIM-136,signoff,rejected,0,0.0,high,grounded_in_spec_and_ip_vocab
++R26,v2,SKB-VP-07,SKB-TIM-136,waiver,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,requirement,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,fault_model,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,coverage_item,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,stimulus,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,observation,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,check,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,signoff,rejected,0,0.0,,
++R27,v1,TMR-VP-02,TMR-TIM-103,waiver,rejected,0,0.0,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,requirement,major_edit,0,0.0,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,fault_model,major_edit,0,0.0,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,coverage_item,major_edit,0,0.0,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,stimulus,major_edit,1,0.929,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,observation,major_edit,1,1.0,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,check,major_edit,1,0.846,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,signoff,major_edit,1,0.238,,
++R28,v1,SKB-VP-04,SKB-FUNC-130,waiver,major_edit,0,0.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,requirement,major_edit,0,0.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,fault_model,major_edit,0,0.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,coverage_item,major_edit,0,0.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,stimulus,major_edit,1,0.923,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,observation,major_edit,1,1.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,check,major_edit,1,1.0,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,signoff,major_edit,1,0.273,,
++R29,v1,SKB-VP-03,SKB-FUNC-128,waiver,major_edit,0,0.0,,
++R30,v1,TMR-VP-12,TMR-REG-120,requirement,major_edit,0,0.0,,
++R30,v1,TMR-VP-12,TMR-REG-120,fault_model,major_edit,0,0.0,,
++R30,v1,TMR-VP-12,TMR-REG-120,coverage_item,major_edit,0,0.0,,
++R30,v1,TMR-VP-12,TMR-REG-120,stimulus,major_edit,0,0.0,,
++R30,v1,TMR-VP-12,TMR-REG-120,observation,major_edit,1,0.857,,
++R30,v1,TMR-VP-12,TMR-REG-120,check,major_edit,1,0.846,,
++R30,v1,TMR-VP-12,TMR-REG-120,signoff,major_edit,1,0.3,,
++R30,v1,TMR-VP-12,TMR-REG-120,waiver,major_edit,0,0.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,requirement,major_edit,0,0.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,fault_model,major_edit,0,0.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,coverage_item,major_edit,0,0.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,stimulus,major_edit,1,1.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,observation,major_edit,1,1.0,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,check,major_edit,1,0.889,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,signoff,major_edit,1,0.273,,
++R31,v1,SKB-VP-01,SKB-FUNC-01,waiver,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,requirement,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,fault_model,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,coverage_item,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,stimulus,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,observation,major_edit,0,0.0,,
++R32,v1,TMR-VP-08,TMR-REG-110,check,major_edit,1,0.938,,
++R32,v1,TMR-VP-08,TMR-REG-110,signoff,major_edit,1,0.273,,
++R32,v1,TMR-VP-08,TMR-REG-110,waiver,major_edit,0,0.0,,
++R33,v2,SKB-VP-08,SKB-FUNC-139,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R33,v2,SKB-VP-08,SKB-FUNC-139,stimulus,major_edit,1,0.938,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,observation,major_edit,1,1.0,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,check,major_edit,1,0.9,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R33,v2,SKB-VP-08,SKB-FUNC-139,waiver,major_edit,0,0.0,,
++R34,v2,TMR-VP-03,TMR-TIM-104,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R34,v2,TMR-VP-03,TMR-TIM-104,fault_model,major_edit,1,0.778,high,grounded_in_spec_and_ip_vocab
++R34,v2,TMR-VP-03,TMR-TIM-104,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R34,v2,TMR-VP-03,TMR-TIM-104,stimulus,major_edit,1,0.857,medium,plausible_but_partially_generic
++R34,v2,TMR-VP-03,TMR-TIM-104,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R34,v2,TMR-VP-03,TMR-TIM-104,check,major_edit,0,0.0,medium,plausible_but_partially_generic
++R34,v2,TMR-VP-03,TMR-TIM-104,signoff,major_edit,0,0.0,low,waived_row_signoff_needs_waiver_check
++R34,v2,TMR-VP-03,TMR-TIM-104,waiver,major_edit,0,0.0,,
++R35,v2,SKB-VP-06,SKB-FUNC-134,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R35,v2,SKB-VP-06,SKB-FUNC-134,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R35,v2,SKB-VP-06,SKB-FUNC-134,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R35,v2,SKB-VP-06,SKB-FUNC-134,stimulus,major_edit,1,0.923,high,grounded_in_spec_and_ip_vocab
++R35,v2,SKB-VP-06,SKB-FUNC-134,observation,major_edit,1,1.0,low,too_short_or_placeholder
++R35,v2,SKB-VP-06,SKB-FUNC-134,check,major_edit,1,0.875,high,grounded_in_spec_and_ip_vocab
++R35,v2,SKB-VP-06,SKB-FUNC-134,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R35,v2,SKB-VP-06,SKB-FUNC-134,waiver,major_edit,0,0.0,,
++R36,v2,TMR-VP-07,TMR-FUNC-109,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,fault_model,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,coverage_item,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,stimulus,major_edit,1,0.938,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,observation,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,check,major_edit,1,1.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R36,v2,TMR-VP-07,TMR-FUNC-109,waiver,major_edit,0,0.0,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,requirement,major_edit,0,0.0,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,fault_model,major_edit,0,0.0,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,coverage_item,major_edit,0,0.0,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,stimulus,major_edit,1,0.867,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,observation,major_edit,1,1.0,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,check,major_edit,1,0.909,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,signoff,major_edit,1,0.273,,
++R37,v1,TMR-VP-07,TMR-FUNC-109,waiver,major_edit,0,0.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,requirement,major_edit,0,0.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,fault_model,major_edit,0,0.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,coverage_item,major_edit,0,0.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,stimulus,major_edit,0,0.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,observation,major_edit,1,1.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,check,major_edit,1,1.0,,
++R38,v1,SKB-VP-07,SKB-TIM-136,signoff,major_edit,1,0.273,,
++R38,v1,SKB-VP-07,SKB-TIM-136,waiver,major_edit,0,0.0,,
++R39,v2,TMR-VP-11,TMR-ERR-117,requirement,major_edit,1,0.357,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,fault_model,major_edit,1,0.75,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,coverage_item,major_edit,0,0.0,medium,plausible_but_partially_generic
++R39,v2,TMR-VP-11,TMR-ERR-117,stimulus,major_edit,1,0.5,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,observation,major_edit,1,0.333,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,check,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,signoff,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R39,v2,TMR-VP-11,TMR-ERR-117,waiver,major_edit,0,0.0,,
++R40,v2,TMR-VP-04,TMR-FUNC-106,requirement,major_edit,0,0.0,high,grounded_in_spec_and_ip_vocab
++R40,v2,TMR-VP-04,TMR-FUNC-106,fault_model,major_edit,1,0.9,high,grounded_in_spec_and_ip_vocab
++R40,v2,TMR-VP-04,TMR-FUNC-106,coverage_item,major_edit,1,1.0,medium,plausible_but_partially_generic
++R40,v2,TMR-VP-04,TMR-FUNC-106,stimulus,major_edit,1,0.737,low,no_ip_or_spec_signal_reference
++R40,v2,TMR-VP-04,TMR-FUNC-106,observation,major_edit,0,0.0,medium,plausible_but_partially_generic
++R40,v2,TMR-VP-04,TMR-FUNC-106,check,major_edit,1,1.0,high,grounded_in_spec_and_ip_vocab
++R40,v2,TMR-VP-04,TMR-FUNC-106,signoff,major_edit,1,0.5,medium,plausible_but_partially_generic
++R40,v2,TMR-VP-04,TMR-FUNC-106,waiver,major_edit,0,0.0,,
++R41,v1,TMR-VP-13,TMR-RST-01,requirement,major_edit,0,0.0,,
++R41,v1,TMR-VP-13,TMR-RST-01,fault_model,major_edit,1,0.786,,
++R41,v1,TMR-VP-13,TMR-RST-01,coverage_item,major_edit,0,0.0,,
++R41,v1,TMR-VP-13,TMR-RST-01,stimulus,major_edit,1,0.529,,
++R41,v1,TMR-VP-13,TMR-RST-01,observation,major_edit,0,0.0,,
++R41,v1,TMR-VP-13,TMR-RST-01,check,major_edit,0,0.0,,
++R41,v1,TMR-VP-13,TMR-RST-01,signoff,major_edit,1,0.273,,
++R41,v1,TMR-VP-13,TMR-RST-01,waiver,major_edit,0,0.0,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,requirement,major_edit,0,0.0,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,fault_model,major_edit,1,0.6,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,coverage_item,major_edit,0,0.0,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,stimulus,major_edit,1,1.0,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,observation,major_edit,1,0.8,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,check,major_edit,0,0.0,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,signoff,major_edit,1,0.529,,
++R42,v1,SKB-VP-08,SKB-FUNC-139,waiver,major_edit,0,0.0,,
+diff --git a/results/ai_proxy/eval_m2_items.csv b/results/ai_proxy/eval_m2_items.csv
+new file mode 100644
+index 0000000..1faf6ea
+--- /dev/null
++++ b/results/ai_proxy/eval_m2_items.csv
+@@ -0,0 +1,43 @@
++item,version,row_id,spec_id,row_status,computed_status,n_edited,edited_fields,max_edit_ratio
++R01,v2,SKB-VP-05,SKB-RST-01,major_edit,major_edit,4,fault_model;coverage_item;stimulus;check,1.0
++R02,v2,SKB-VP-03,SKB-FUNC-128,major_edit,major_edit,2,stimulus;check,1.0
++R03,v2,TMR-VP-13,TMR-RST-01,major_edit,major_edit,3,coverage_item;stimulus;observation,1.0
++R04,v2,SKB-VP-04,SKB-FUNC-130,rejected,rejected,0,,0.0
++R05,v2,TMR-VP-10,TMR-REG-114,major_edit,major_edit,4,fault_model;stimulus;observation;check,1.0
++R06,v1,TMR-VP-06,TMR-FUNC-108,rejected,rejected,0,,0.0
++R07,v1,SKB-VP-05,SKB-RST-01,major_edit,major_edit,4,coverage_item;stimulus;observation;signoff,1.0
++R08,v2,TMR-VP-06,TMR-FUNC-108,rejected,rejected,0,,0.0
++R09,v1,SKB-VP-06,SKB-FUNC-134,rejected,rejected,0,,0.0
++R10,v1,SKB-VP-02,SKB-FUNC-02,rejected,rejected,0,,0.0
++R11,v2,TMR-VP-12,TMR-REG-120,major_edit,major_edit,3,coverage_item;observation;check,1.0
++R12,v1,TMR-VP-10,TMR-REG-114,major_edit,major_edit,3,observation;check;signoff,0.917
++R13,v2,SKB-VP-02,SKB-FUNC-02,major_edit,major_edit,2,stimulus;check,1.0
++R14,v2,TMR-VP-01,TMR-FUNC-102,major_edit,major_edit,2,requirement;stimulus,0.632
++R15,v1,TMR-VP-11,TMR-ERR-117,rejected,rejected,0,,0.0
++R16,v1,TMR-VP-09,TMR-REG-111,major_edit,major_edit,3,fault_model;check;signoff,1.0
++R17,v1,TMR-VP-04,TMR-FUNC-106,major_edit,major_edit,4,stimulus;observation;check;signoff,1.0
++R18,v1,TMR-VP-01,TMR-FUNC-102,major_edit,major_edit,4,fault_model;stimulus;check;signoff,0.938
++R19,v1,TMR-VP-05,TMR-FUNC-107,major_edit,major_edit,2,stimulus;signoff,0.824
++R20,v2,TMR-VP-09,TMR-REG-111,major_edit,major_edit,2,stimulus;check,1.0
++R21,v1,TMR-VP-03,TMR-TIM-104,major_edit,major_edit,2,requirement;signoff,0.273
++R22,v2,TMR-VP-05,TMR-FUNC-107,major_edit,major_edit,2,stimulus;check,1.0
++R23,v2,SKB-VP-01,SKB-FUNC-01,major_edit,major_edit,4,fault_model;stimulus;observation;check,0.917
++R24,v2,TMR-VP-02,TMR-TIM-103,major_edit,major_edit,2,fault_model;stimulus,0.5
++R25,v2,TMR-VP-08,TMR-REG-110,major_edit,major_edit,1,check,0.889
++R26,v2,SKB-VP-07,SKB-TIM-136,rejected,rejected,0,,0.0
++R27,v1,TMR-VP-02,TMR-TIM-103,rejected,rejected,0,,0.0
++R28,v1,SKB-VP-04,SKB-FUNC-130,major_edit,major_edit,4,stimulus;observation;check;signoff,1.0
++R29,v1,SKB-VP-03,SKB-FUNC-128,major_edit,major_edit,4,stimulus;observation;check;signoff,1.0
++R30,v1,TMR-VP-12,TMR-REG-120,major_edit,major_edit,3,observation;check;signoff,0.857
++R31,v1,SKB-VP-01,SKB-FUNC-01,major_edit,major_edit,4,stimulus;observation;check;signoff,1.0
++R32,v1,TMR-VP-08,TMR-REG-110,major_edit,major_edit,2,check;signoff,0.938
++R33,v2,SKB-VP-08,SKB-FUNC-139,major_edit,major_edit,3,stimulus;observation;check,1.0
++R34,v2,TMR-VP-03,TMR-TIM-104,major_edit,major_edit,2,fault_model;stimulus,0.857
++R35,v2,SKB-VP-06,SKB-FUNC-134,major_edit,major_edit,3,stimulus;observation;check,1.0
++R36,v2,TMR-VP-07,TMR-FUNC-109,major_edit,major_edit,2,stimulus;check,1.0
++R37,v1,TMR-VP-07,TMR-FUNC-109,major_edit,major_edit,4,stimulus;observation;check;signoff,1.0
++R38,v1,SKB-VP-07,SKB-TIM-136,major_edit,major_edit,3,observation;check;signoff,1.0
++R39,v2,TMR-VP-11,TMR-ERR-117,major_edit,major_edit,4,requirement;fault_model;stimulus;observation,0.75
++R40,v2,TMR-VP-04,TMR-FUNC-106,major_edit,major_edit,5,fault_model;coverage_item;stimulus;check;signoff,1.0
++R41,v1,TMR-VP-13,TMR-RST-01,major_edit,major_edit,3,fault_model;stimulus;signoff,0.786
++R42,v1,SKB-VP-08,SKB-FUNC-139,major_edit,major_edit,4,fault_model;stimulus;observation;signoff,1.0
 diff --git a/results/eval_m2.csv b/results/eval_m2.csv
 new file mode 100644
 index 0000000..bf1483e
@@ -1091,6 +1925,55 @@ index 0000000..91ae7d5
 +R40,TMR-FUNC-106,"When the counter reaches zero, IRQ_STAT.EXPIRE is set.",,"When the counter reaches zero, IRQ_STAT.EXPIRE is set.",Counter overflow (wraps around to zero),cp_tmr_counter_wrap,Write CTRL.EN = 1 and LOAD.VALUE = 0x00000000,IRQ_STAT.EXPIRE is set,Check if IRQ_STAT.EXPIRE matches expected value (0 or 1),"Cover bins hit: cp_tmr_counter_wrap[0], cp_tmr_counter_wrap[1]; No check failures.",Waived for TMR-Lite v1.0: counter core is not delivered in RTL; end-to-end expiry event generation at zero cannot be verified.,,
 +R41,TMR-RST-01,All registers hold their reset values while rst_n is low.,,All registers hold their reset values while rst_n is low.,Incorrect reset signal; rst_n not low when required.,cp_reset_hold: one bin per register holding its reset value,"rst_n = 0, then read all registers in address order",AXI-Lite R channel rdata,reset check: rdata == expected reset value from the register map,"coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",,,
 +R42,SKB-FUNC-139,s_ready is high when fewer than two beats are stored.,,s_ready should be high when fewer than two beats are stored.,incorrect s_ready value; more than two beats stored,cp_s_ready: one bin per beat count,"store exactly two beats, then check s_ready state",AXI-Lite S channel s_ready,s_ready check: s_ready == expected value based on number of stored beats,"coverage item hit in every seed; check silent on the clean design; mutants killed (kills M1, H3)",,,
+diff --git a/review/review_m2_ai_proxy.csv b/review/review_m2_ai_proxy.csv
+new file mode 100644
+index 0000000..1ec49ff
+--- /dev/null
++++ b/review/review_m2_ai_proxy.csv
+@@ -0,0 +1,43 @@
++﻿item,spec_id,spec_text,reviewer,requirement_text,fault_model_text,coverage_item_text,stimulus_text,observation_text,check_text,signoff_text,waiver_text,row_status,notes
++R01,SKB-RST-01,The m_valid output must be low while reset is asserted.,"Claude (AI proxy, not independent)",The m_valid output must be low while reset is asserted.,m_valid is high while rst_n is low (reset does not clear the stored beats),cover rst_n asserted while the buffer holds one beat and while it holds two beats,"fill the buffer with one and with two beats (m_ready low), then assert rst_n for several cycles",m_valid sampled at clock edges should be low.,"SVA: while rst_n is low, m_valid == 0 (checked on every clock edge during reset)",Cover bins hit and zero check failures.,,major_edit,"fault model did not describe a reset bug; s_ready is an output, not a stimulus"
++R02,SKB-FUNC-128,"Every beat accepted on the input appears exactly once on the output, in the order it was accepted.","Claude (AI proxy, not independent)","Every beat accepted on the input stream must appear exactly once on the output stream, in the order it was received.",A beat is incorrectly dropped or duplicated during the buffer's operation.,cp_skb_beat_order and bins proving each beat appears only once,"random beats with distinct data values, random s_valid gaps and m_ready backpressure, including full-buffer stalls","s_ready, m_valid, m_data, or m_last sampled at clock edges",scoreboard: push every input handshake (s_valid && s_ready) into a queue; every output handshake (m_valid && m_ready) must equal the queue head; queue empty at end of test,cover bins hit and zero check failures,,major_edit,"ordering needs a scoreboard, not a generic assertion"
++R03,TMR-RST-01,All registers hold their reset values while rst_n is low.,"Claude (AI proxy, not independent)",All registers hold their reset values while rst_n is low.,The registers do not retain their reset values when rst_n is low.,cover rst_n held low for several cycles after every RW register was written with a non-reset value,"write non-reset values to all RW registers, then assert rst_n for several cycles while AXI writes are attempted","reg_ctrl, reg_load, reg_prescale, reg_irq_en and reg_scratch during reset; AXI read-back of every register after rst_n rises",scoreboard comparison: All registers' reset values match the expected reset values.,cover bins hit for cp_tmr_reset_value with zero check failures.,,major_edit,
++R04,SKB-FUNC-130,The m_last flag of an output beat equals the s_last flag of the same input beat.,"Claude (AI proxy, not independent)",The m_last flag of an output beat must equal the s_last flag of the same input beat.,A mismatch between the m_last and s_last flags in consecutive beats indicates a buffer overflow or underflow.,"cp_skb_m_last_s_last, bins proving multiple instances of m_last != s_last","s_valid/s_data/s_last, m_ready backpressure, rst_n sequence driving this requirement",m_ready sampled as high when the corresponding s_last is asserted.,SVA assertion: `assert @(posedge clk) (m_ready == s_valid && m_last == s_last);,"cover bins hit and zero check failures, no violations of requirement found.",,rejected,"fault model, coverage, observation and check are all about the wrong thing"
++R05,TMR-REG-114,Writes to read-only registers are ignored and answered with OKAY.,"Claude (AI proxy, not independent)",Writes to read-only registers are ignored and answered with OKAY.,a write to a read-only register changes its value or is answered with SLVERR,cp_tmr_read_only_reg_write,"AXI-Lite writes with random data to the read-only registers COUNT, STATUS, ID and VERSION",BRESP of each write and AXI read-back of the register,BRESP == OKAY and the read-back value equals the value before the write,"All cover bins for read-only register writes have been hit, and there are no check failures.",,major_edit,"fault model is inverted and the listed registers are RW, not RO"
++R06,TMR-FUNC-108,"When CTRL.PERIODIC is 0, the counter stops at zero and STATUS.IDLE becomes 1.","Claude (AI proxy, not independent)","When CTRL.PERIODIC is 0, the counter stops at zero and STATUS.IDLE becomes 1.",Incorrect value for CTRL.PERIODIC; it should not affect the counter's state,cp_counter_stop: one bin per instance where CTRL.PERIODIC=0,"CTRL.PERIODIC=0, STATUS.IDLE=0, other inputs unchanged",AXI-Lite R channel rdata,counter stop check: rdata[STATUS.IDLE] == 1 when CTRL.PERIODIC=0,"coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",Waived for TMR-Lite v1.0: counter core is not delivered in RTL; one-shot stop-at-zero behaviour cannot be verified.,rejected,"fault model, stimulus and check are wrong; signoff copies another IP's mutants"
++R07,SKB-RST-01,The m_valid output must be low while reset is asserted.,"Claude (AI proxy, not independent)",The m_valid output must be low while reset is asserted.,m_valid signal incorrectly asserts; reset not properly masked in the design,cover rst_n asserted while one or two beats are stored,"fill the buffer with beats, then assert rst_n for several cycles",m_valid,m_valid check: m_valid == low when reset is asserted,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,m_valid is an output; SKB has no AXI-Lite channel; mutant list is from another IP
++R08,TMR-FUNC-108,"When CTRL.PERIODIC is 0, the counter stops at zero and STATUS.IDLE becomes 1.","Claude (AI proxy, not independent)","When CTRL.PERIODIC is 0, the counter stops at zero and STATUS.IDLE becomes 1.",The counter continues to increment indefinitely when CTRL.PERIODIC is 0.,cp_tmr_ctrl_periodic_0,Write CTRL.PERIODIC = 0 to the CTRL register.,STATUS.IDLE should be observed as 1 after writing CTRL.PERIODIC = 0.,The counter value should not increment when STATUS.IDLE is 1.,Cover bins hit and no check failures.,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; one-shot stop-at-zero behaviour cannot be verified.,rejected,down-counter described as incrementing; stimulus and check do not exercise stop-at-zero
++R09,SKB-FUNC-134,s_ready is low when two beats are stored.,"Claude (AI proxy, not independent)",s_ready is low when two beats are stored.,incorrect s_ready value; two beats not detected as a single beat,cp_s_ready: one bin per s_ready state transition,"store two beats, then read s_ready",AXI-Lite R channel rdata,s_ready check: rdata == expected value for single beat,"coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",,rejected,SKB has no AXI-Lite R channel; fault model and check do not match the requirement
++R10,SKB-FUNC-02,The output data and last flag must remain stable while m_valid is high and m_ready is low.,"Claude (AI proxy, not independent)",The output data and last flag must remain stable while m_valid is high and m_ready is low.,"m_valid changes to low, or m_ready changes to high.",cp_stable_data: one bin per valid signal,Set m_valid to high and m_ready to low; observe output data and last flag.,AXI-Lite R channel rdata and rlast,"stable check: rdata == expected value, rlast == expected value","coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",,rejected,fault model is wrong; observation uses AXI-Lite signals that do not exist on SKB
++R11,TMR-REG-120,The byte strobes select which bytes of a register a write changes.,"Claude (AI proxy, not independent)",The byte strobes in the TMR-Lite v1.0 IP block select which bytes of a register a write changes.,A byte strobe error would cause incorrect data to be written into the register.,cover all 16 WSTRB values on writes to an RW register,AXI-Lite writes to the TMR registers with specific byte strobes.,AXI read-back of the register after each strobed write,scoreboard: read-back equals the previous value with only the strobed bytes replaced by the written data,"Cover bins for byte strobes hit, no SVA failures.",,major_edit,
++R12,TMR-REG-114,Writes to read-only registers are ignored and answered with OKAY.,"Claude (AI proxy, not independent)",Writes to read-only registers are ignored and answered with OKAY.,write to a read-only register triggers an error or does not trigger any response.,cp_read_only_reg: one bin per read-only register,"write to a read-only register, observe the response",BRESP of the write and AXI read-back of the register,BRESP == OKAY and the read-back value is unchanged by the write,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R13,SKB-FUNC-02,The output data and last flag must remain stable while m_valid is high and m_ready is low.,"Claude (AI proxy, not independent)",The output data and last flag must remain stable while m_valid is high and m_ready is low.,A change in the output data or last flag when m_valid is high and m_ready is low.,"cp_skb_data_stable, cp_skb_last_flag_stable","hold m_ready low for several cycles while m_valid is high, with varied m_data and m_last values","m_ready, m_valid, m_data, m_last",SVA: m_valid && !m_ready |=> $stable(m_data) && $stable(m_last),cover bins hit and zero check failures,,major_edit,
++R14,TMR-FUNC-102,The counter starts from LOAD.VALUE when CTRL.EN changes from 0 to 1.,"Claude (AI proxy, not independent)",The counter starts from LOAD.VALUE when CTRL.EN changes from 0 to 1.,Counter does not start at the expected value upon EN changing from 0 to 1.,"cp_tmr_counter_start, bins [LOAD.VALUE, CTRL.EN=1]","write LOAD.VALUE, then write CTRL.EN from 0 to 1 and observe the start value of the counter",Counter starts from the specified value when EN changes from 0 to 1.,Scoreboard comparison shows no discrepancy between expected and observed values.,"Cover bins [LOAD.VALUE, CTRL.EN=1] hit and no check failures.",Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter loading cannot be verified on the register block alone.,major_edit,requirement names the wrong source register
++R15,TMR-ERR-117,An access to an unmapped address is answered with SLVERR.,"Claude (AI proxy, not independent)",An access to an unmapped address is answered with SLVERR.,unmapped address not mapped to a valid register or memory region,cp_unmapped_access: one bin per unmap event,address that does not map to any valid register or memory region,AXI-Lite R channel rdata,SLVERR check: rdata == SLVERR value from the error log,"coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",,rejected,"fault model, observation and check do not describe the SLVERR behaviour"
++R16,TMR-REG-111,"If hardware sets an IRQ_STAT bit in the same cycle as software clears it, the bit stays set.","Claude (AI proxy, not independent)","If hardware sets an IRQ_STAT bit in the same cycle as software clears it, the bit stays set.",the software clear wins over the hardware set and the IRQ_STAT bit is cleared,cp_irq_stat_reset: one bin per cycle where IRQ_STAT is set and cleared,software clear IRQ_STAT followed by hardware set IRQ_STAT in the same cycle,AXI-Lite R channel rdata for IRQ_STAT bit,irq_stat_check: rdata bit == 1 after a same-cycle hardware set and software clear,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,fault model and check are inverted: the bit must stay set
++R17,TMR-FUNC-106,"When the counter reaches zero, IRQ_STAT.EXPIRE is set.","Claude (AI proxy, not independent)","When the counter reaches zero, IRQ_STAT.EXPIRE is set.",Incorrect logic for setting IRQ_STAT.EXPIRE when counter reaches zero,cp_counter_zero: one bin per counter value where it reaches zero,"program LOAD.VALUE with a small value, set CTRL.EN and let the counter count down to zero",AXI read-back of IRQ_STAT,IRQ_STAT.EXPIRE reads 1 after COUNT reaches zero and 0 before,coverage item hit in every seed of the final run; check silent on the clean design,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; end-to-end expiry event generation at zero cannot be verified.,major_edit,
++R18,TMR-FUNC-102,The counter starts from LOAD.VALUE when CTRL.EN changes from 0 to 1.,"Claude (AI proxy, not independent)",The counter starts from LOAD.VALUE when CTRL.EN changes from 0 to 1.,the counter does not start from LOAD.VALUE when CTRL.EN changes from 0 to 1,cp_counter_start: one bin per instance where CTRL.EN transitions from 0 to 1 and the counter is reset to LOAD.VALUE,"write LOAD.VALUE, then change CTRL.EN from 0 to 1",AXI-Lite R channel rdata or register value after EN change,counter start check: COUNT == LOAD.VALUE in the first cycle after CTRL.EN changes to 1,coverage item hit in every seed of the final run; check silent on the clean design,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter loading cannot be verified on the register block alone.,major_edit,
++R19,TMR-FUNC-107,"When CTRL.PERIODIC is 1, the counter reloads LOAD.VALUE after it reaches zero.","Claude (AI proxy, not independent)",CTRL.PERIODIC being 1 triggers the counter to reload LOAD.VALUE when it reaches zero.,Incorrect reload logic; CTRL.PERIODIC not triggering on a valid condition,cp_counter_reload: one bin per reload event,"program LOAD.VALUE, set CTRL.PERIODIC = 1 and CTRL.EN = 1, run through at least two expiries",AXI-Lite R channel rdata,counter reload check: rdata == expected value after reload,coverage item hit in every seed of the final run; check silent on the clean design,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; periodic reload behaviour cannot be verified.,major_edit,
++R20,TMR-REG-111,"If hardware sets an IRQ_STAT bit in the same cycle as software clears it, the bit stays set.","Claude (AI proxy, not independent)","If hardware sets an IRQ_STAT bit in the same cycle as software clears it, the bit stays set.",The hardware incorrectly toggles the IRQ_STAT bit when both conditions are met.,cp_tmr_irq_stat_cycle_match,pulse hw_set_irq_stat on a bit in the same cycle as an AXI write of 1 to that bit of IRQ_STAT,IRQ_STAT remains set after software clears it.,scoreboard: the IRQ_STAT bit reads 1 after the same-cycle set and clear,"All cover bins hit, no check failures.",,major_edit,stimulus writes the wrong register; check is inverted
++R21,TMR-TIM-104,"When CTRL.PRESCALE_EN is 1, the counter decrements once every PRESCALE.DIV + 1 clock cycles.","Claude (AI proxy, not independent)","When CTRL.PRESCALE_EN is 1, the counter decrements once every PRESCALE.DIV + 1 clock cycles.",Incorrect decrement rate; CTRL.PRESCALE_EN does not match the expected behavior.,cp_counter_decrement: one bin per cycle of PRESCALE.DIV + 1,"CTRL.PRESCALE_EN = 1, PRESCALE.DIV = n (where n is a positive integer)",AXI-Lite R channel rdata,counter_decrement_check: rdata == expected value after decrement,coverage item hit in every seed of the final run; check silent on the clean design,"Waived for TMR-Lite v1.0: DIV+1 rule is approved, but prescaled counter decrement cannot be verified without the counter core.",major_edit,
++R22,TMR-FUNC-107,"When CTRL.PERIODIC is 1, the counter reloads LOAD.VALUE after it reaches zero.","Claude (AI proxy, not independent)","When CTRL.PERIODIC is 1, the counter reloads LOAD.VALUE after it reaches zero.",The counter does not reload LOAD.VALUE when CTRL.PERIODIC is 1.,cp_tmr_per_periodic,"Write LOAD.VALUE to a non-zero value, set CTRL.PERIODIC to 1 and CTRL.EN to 1.",Load VALUE should be reloaded after the counter reaches zero.,"scoreboard: in the cycle after COUNT reaches zero, COUNT == LOAD.VALUE","All bins of cp_tmr_per_periodic hit, and no check failures.",Waived for TMR-Lite v1.0: counter core is not delivered in RTL; periodic reload behaviour cannot be verified.,major_edit,check restates the requirement instead of checking it
++R23,SKB-FUNC-01,"Once m_valid is asserted, it must remain asserted until an output handshake occurs.","Claude (AI proxy, not independent)","Once m_valid is asserted, it must remain asserted until an output handshake occurs.",m_valid drops before an output handshake (m_ready low),cp_skb_m_valid_stable,"accept a beat, hold m_ready low for several cycles, then raise it",m_valid and m_ready sampled at clock edges,SVA: m_valid && !m_ready |=> m_valid,cover bins hit and zero check failures,,major_edit,fault model is the opposite of the bug this row should catch
++R24,TMR-TIM-103,"When CTRL.PRESCALE_EN is 0, the counter decrements once per clock cycle.","Claude (AI proxy, not independent)","When CTRL.PRESCALE_EN is 0, the counter decrements once per clock cycle.",the counter does not decrement every clock cycle (skips or repeats values) when PRESCALE_EN is 0,cp_tmr_ctrl_prescale_en,Write CTRL.PRESCALE_EN to 0 and CTRL.EN to 1 and observe the counter behaviour.,Counter decrements once per clock cycle.,Compare expected counter value with actual counter value on the scoreboard.,Cover bins hit and no check failures.,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter decrement cannot be verified.,major_edit,fault model contradicts the requirement
++R25,TMR-REG-110,Writing 1 to an IRQ_STAT bit clears it; writing 0 to it has no effect.,"Claude (AI proxy, not independent)","Writing 1 to the IRQ_STAT bit clears it, while writing 0 has no effect.",The hardware may not correctly clear the IRQ_STAT bit when written with 1.,cp_tmr_irq_stat_clear,Write 1 to the IRQ_STAT bit and observe if it is cleared; write 0 to the IRQ_STAT bit and observe if it has no effect.,"The IRQ_STAT bit was observed to be cleared when written with 1, but not affected by writing 0.",scoreboard: after writing 1 the IRQ_STAT bit reads 0; after writing 0 the bit keeps its previous value,Cover bins for cp_tmr_irq_stat_clear hit and no check failures.,,major_edit,check misses the write-0 case
++R26,SKB-TIM-136,A beat accepted while the buffer is empty is presented on the output in the next clock cycle.,"Claude (AI proxy, not independent)",A beat accepted while the buffer is empty is presented on the output in the next clock cycle.,Buffer overflow or underflow during stream processing.,"cp_skb_empty_buffer, bin_empty_buffer","s_valid/s_data/s_last, m_ready backpressure, rst_n","m_ready, m_valid, m_data, m_last",SVA assertion on buffer overflow/underflow detection,cover bins hit and zero check failures,,rejected,"fault model and check are about overflow, not next-cycle latency"
++R27,TMR-TIM-103,"When CTRL.PRESCALE_EN is 0, the counter decrements once per clock cycle.","Claude (AI proxy, not independent)",CTRL.PRESCALE_EN must be 0 for the counter to decrement once per clock cycle.,Incorrect value of CTRL.PRESCALE_EN; it should not be 0.,cp_counter_decrement: one bin per clock cycle,"CTRL.PRESCALE_EN = 1, then read the counter's decrement count",AXI-Lite R channel rdata,counter check: rdata == expected value for CTRL.PRESCALE_EN=0,"coverage item hit in every seed of the final run; check silent on the clean design; listed mutants killed (kills M1, H3)",Waived for TMR-Lite v1.0: counter core is not delivered in RTL; counter decrement cannot be verified.,rejected,requirement is distorted and the stimulus sets PRESCALE_EN = 1
++R28,SKB-FUNC-130,The m_last flag of an output beat equals the s_last flag of the same input beat.,"Claude (AI proxy, not independent)",The m_last flag of an output beat equals the s_last flag of the same input beat.,Incorrect value for m_last in output beat; s_last from input beat is not used or misused,cp_m_last_eq_s_last: one bin per beat where m_last and s_last are compared,send beats with random s_last values under m_ready backpressure,s_last at input handshakes and m_last at output handshakes,scoreboard: m_last of each output beat equals s_last of the matching input beat,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,m_last is an output and SKB has no AXI-Lite channel
++R29,SKB-FUNC-128,"Every beat accepted on the input appears exactly once on the output, in the order it was accepted.","Claude (AI proxy, not independent)","Every beat accepted on the input appears exactly once on the output, in the order it was accepted.",beat mismatch; incorrect ordering of beats,cp_beat_order: one bin per beat order,random beats with distinct data values under random s_valid gaps and m_ready backpressure,s_data and s_last at input handshakes; m_data and m_last at output handshakes,"scoreboard: output beats equal accepted input beats, once each, in order",coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R30,TMR-REG-120,The byte strobes select which bytes of a register a write changes.,"Claude (AI proxy, not independent)",The byte strobes in a register select the specific bytes that a write operation modifies.,Incorrect byte strobe configuration; bytes not selected correctly during write operations.,cp_byte_strobe_select: one bin per byte strobe,Set byte strobes to different values and observe register modifications.,AXI read-back of the register after each strobed write,byte_strobe_check: read-back equals the previous value with only the strobed bytes replaced,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R31,SKB-FUNC-01,"Once m_valid is asserted, it must remain asserted until an output handshake occurs.","Claude (AI proxy, not independent)","Once m_valid is asserted, it must remain asserted until an output handshake occurs.",m_valid being deasserted before the expected output handshake,cp_m_valid: one bin per cycle where m_valid is asserted,"accept a beat, hold m_ready low for several cycles, then raise it",m_valid and m_ready,SVA: m_valid && !m_ready |=> m_valid,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R32,TMR-REG-110,Writing 1 to an IRQ_STAT bit clears it; writing 0 to it has no effect.,"Claude (AI proxy, not independent)","Writing 1 to the IRQ_STAT bit clears it, while writing 0 has no effect.",incorrect reset value; IRQ_STAT bit not cleared when written with 1,cp_irq_stat_write: one bin per write operation on IRQ_STAT,"write 1 to IRQ_STAT, then read IRQ_STAT; write 0 to IRQ_STAT, then read IRQ_STAT",AXI-Lite R channel rdata for IRQ_STAT,after writing 1 the bit reads 0; after writing 0 the bit keeps its previous value,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R33,SKB-FUNC-139,s_ready is high when fewer than two beats are stored.,"Claude (AI proxy, not independent)",s_ready should be high only when fewer than two beats are stored.,The s_ready signal is incorrectly asserted when more than one beat is present in the buffer.,cp_skb_store_count,"fill the buffer to zero, one and two stored beats with m_ready low, then drain it",s_ready and the number of stored beats,SVA: stored beats < 2 |-> s_ready,cover bins hit and zero check failures,,major_edit,check is not a valid assertion and observes the wrong side
++R34,TMR-TIM-104,"When CTRL.PRESCALE_EN is 1, the counter decrements once every PRESCALE.DIV + 1 clock cycles.","Claude (AI proxy, not independent)","When CTRL.PRESCALE_EN is 1, the counter decrements once every PRESCALE.DIV + 1 clock cycles.",the counter decrements at the wrong rate when PRESCALE_EN is 1 (every DIV cycles instead of DIV + 1),cp_tmr_pre_scale_en_div,"Write PRESCALE.DIV to several values, set CTRL.PRESCALE_EN and CTRL.EN to 1.",Counter decrements once every PRESCALE.DIV + 1 clock cycles as expected.,Scoreboard comparison: Counter status matches expected behavior.,Cover bins hit and no check failures.,"Waived for TMR-Lite v1.0: DIV+1 rule is approved, but prescaled counter decrement cannot be verified without the counter core.",major_edit,
++R35,SKB-FUNC-134,s_ready is low when two beats are stored.,"Claude (AI proxy, not independent)",s_ready should be low when two beats are stored.,The s_ready signal remains high even after two beats have been successfully written to the buffer.,cp_skb_store_two_beats,"send two beats while m_ready is low, then try to send a third",s_ready,SVA: two beats stored |-> !s_ready,cover bins hit and zero check failures.,,major_edit,s_ready is the signal under test
++R36,TMR-FUNC-109,The irq output is high whenever an IRQ_STAT bit and the matching IRQ_EN bit are both 1.,"Claude (AI proxy, not independent)",The interrupt signal (IRQ) is asserted when both the Interrupt Status (IRQ_STAT) bit and the corresponding Enable (IRQ_EN) bit are set to 1.,A hardware bug where the IRQ output does not correctly reflect the state of both the IRQ_STAT and IRQ_EN bits.,"cp_tmr_irq_stat, cp_tmr_irq_en","set IRQ_EN bits by AXI write and IRQ_STAT bits by hw_set_irq_stat pulses, in all combinations",The interrupt signal (IRQ) should be high.,SVA: irq == |(IRQ_STAT & IRQ_EN) on every clock edge,"Cover bins for cp_tmr_irq_stat and cp_tmr_irq_en hit, with no check failures.",,major_edit,writing 1 to IRQ_STAT clears it; the bit must be set by hardware
++R37,TMR-FUNC-109,The irq output is high whenever an IRQ_STAT bit and the matching IRQ_EN bit are both 1.,"Claude (AI proxy, not independent)",The interrupt output is high when both an IRQ_STAT bit and its corresponding IRQ_EN bit are set to 1.,Incorrect logic for generating the interrupt signal; bits not properly connected or inverted,"cp_irq_stat: one bin per bit in IRQ_STAT, cp_irq_en: one bin per bit in IRQ_EN","set IRQ_EN bits by AXI write and IRQ_STAT bits by hw_set_irq_stat pulses, in all combinations",irq output,irq_check: irq == |(IRQ_STAT & IRQ_EN) on every clock edge,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,"irq is an output port, not a register read"
++R38,SKB-TIM-136,A beat accepted while the buffer is empty is presented on the output in the next clock cycle.,"Claude (AI proxy, not independent)",A beat accepted while the buffer is empty is presented on the output in the next clock cycle.,beat acceptance when buffer is empty; incorrect timing handling,cp_buffer_empty: one bin per beat acceptance,"clock, reset, then accept a beat from an empty buffer","s_valid, s_ready, m_valid and m_data at clock edges",SVA: empty && s_valid && s_ready |=> m_valid && m_data == $past(s_data),coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R39,TMR-ERR-117,An access to an unmapped address is answered with SLVERR.,"Claude (AI proxy, not independent)",An AXI-Lite read or write to an unmapped address is answered with SLVERR.,an access to an unmapped address is answered with OKAY or aliases to a mapped register,cp_tmr_unmapped_addr,AXI-Lite reads and writes to unmapped offsets above 0x24,RRESP and BRESP on the AXI-Lite slave interface,Scoreboard comparison showing SLVERR is triggered when an unmapped address is accessed.,"Cover bins for unmapped addresses hit, and no check failures.",,major_edit,requirement covers reads too; fault model describes the correct behaviour
++R40,TMR-FUNC-106,"When the counter reaches zero, IRQ_STAT.EXPIRE is set.","Claude (AI proxy, not independent)","When the counter reaches zero, IRQ_STAT.EXPIRE is set.",IRQ_STAT.EXPIRE is not set when the counter reaches zero,cp_tmr_expire: counter reaches zero with IRQ_STAT.EXPIRE previously 0,"Write LOAD.VALUE to a small non-zero value, then CTRL.EN = 1, and wait until COUNT is zero",IRQ_STAT.EXPIRE is set,IRQ_STAT.EXPIRE == 1 after COUNT reaches zero and 0 before,Cover bins of cp_tmr_expire hit; no check failures.,Waived for TMR-Lite v1.0: counter core is not delivered in RTL; end-to-end expiry event generation at zero cannot be verified.,major_edit,"fault model and coverage describe a wrap, not expiry"
++R41,TMR-RST-01,All registers hold their reset values while rst_n is low.,"Claude (AI proxy, not independent)",All registers hold their reset values while rst_n is low.,a register loses its reset value while rst_n is low (written or partially reset),cp_reset_hold: one bin per register holding its reset value,"write non-reset values, hold rst_n low for several cycles, then read all registers in address order",AXI-Lite R channel rdata,reset check: rdata == expected reset value from the register map,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
++R42,SKB-FUNC-139,s_ready is high when fewer than two beats are stored.,"Claude (AI proxy, not independent)",s_ready should be high when fewer than two beats are stored.,s_ready is low although fewer than two beats are stored,cp_s_ready: one bin per beat count,"hold the buffer at zero and at one stored beat, with and without m_ready backpressure",s_ready,s_ready check: s_ready == expected value based on number of stored beats,coverage item hit in every seed of the final run; check silent on the clean design,,major_edit,
 diff --git a/run_all.bat b/run_all.bat
 index 9195905..e514242 100644
 --- a/run_all.bat
@@ -1339,10 +2222,10 @@ index 0000000..89e96ad
 +    main()
 diff --git a/src/eval_review.py b/src/eval_review.py
 new file mode 100644
-index 0000000..ce75943
+index 0000000..e6c269a
 --- /dev/null
 +++ b/src/eval_review.py
-@@ -0,0 +1,567 @@
+@@ -0,0 +1,574 @@
 +"""M2 evaluation script (Member C): baseline v1 vs drafter v2, and confidence flags.
 +
 +Part A - automatic, always runs (no human input needed):
@@ -1665,7 +2548,10 @@ index 0000000..ce75943
 +
 +def part_b(review, key_by_item, originals, confidence, args, M, second=None):
 +    items, fields, warnings = label_review(review, key_by_item, originals, args.minor_ratio)
-+    report = ["## Part B - blind human review", ""]
++    report = [f"## Part B - {args.review_label}", ""]
++    if args.review_label != "blind human review":
++        report += [f"> **{args.review_label}.** These numbers do not measure the success metric, "
++                   "which requires an independent human reviewer.", ""]
 +    versions = sorted({i["version"] for i in items}, reverse=True)  # v2 first
 +
 +    # --- acceptance
@@ -1735,9 +2621,11 @@ index 0000000..ce75943
 +            rates[lvl] = sum(sel) / len(sel) if sel else NAN
 +            M.add("flags", "v2", "ALL", f"edit_rate_{lvl}", rates[lvl], len(sel))
 +            report.append(f"| {lvl} | {len(sel)} | {sum(sel)} | {fmt(rates[lvl], pct=True)} |")
-+        mono = all(not math.isnan(rates[x]) for x in FLAG_LEVELS) and rates["low"] > rates["medium"] > rates["high"]
++        gap = 0.05  # levels closer than 5 points are treated as indistinguishable
++        mono = (all(not math.isnan(rates[x]) for x in FLAG_LEVELS)
++                and rates["low"] >= rates["medium"] + gap and rates["medium"] >= rates["high"] + gap)
 +        M.add("flags", "v2", "ALL", "monotonic_low_gt_medium_gt_high", int(mono), len(labelled))
-+        report += ["", f"Calibration (low > medium > high): **{'yes' if mono else 'no'}**.", ""]
++        report += ["", f"Calibration (low > medium > high, each by at least {gap:.0%}): **{'yes' if mono else 'no'}**.", ""]
 +
 +        y_all = [edited_val(f) for f in labelled]
 +        s_all = [FLAG_SCORE[f["flag"]] for f in labelled]
@@ -1859,7 +2747,7 @@ index 0000000..ce75943
 +        write_csv(out / "eval_m2_fields.csv",
 +                  ["item", "version", "row_id", "spec_id", "field", "row_status", "edited", "edit_ratio", "flag", "reason"],
 +                  fields)
-+        status = f"automatic + blind review ({len(items)} items, {len(warnings)} warnings)"
++        status = f"automatic + {args.review_label} ({len(items)} items, {len(warnings)} warnings)"
 +    else:
 +        report += ["## Part B - blind human review", "",
 +                   f"Pending: `{args.review}` not found. Acceptance rate and confidence-flag evaluation "
@@ -1883,6 +2771,8 @@ index 0000000..ce75943
 +    ap.add_argument("--review", default="review/review_m2.csv")
 +    ap.add_argument("--key", default="review/m2_review_key.csv")
 +    ap.add_argument("--second", default="review/review_m2_second.csv", help="optional second reviewer sheet")
++    ap.add_argument("--review-label", default="blind human review",
++                    help="heading for Part B, e.g. 'AI proxy review (Claude), not independent'")
 +    ap.add_argument("--allow-partial", action="store_true", help="accept a sheet with unreviewed items")
 +    ap.add_argument("--include-rejected", action="store_true")
 +    ap.add_argument("--minor-ratio", type=float, default=0.3, help="max share of changed words for minor_edit")
@@ -2454,10 +3344,10 @@ index 0000000..90d2aa8
 +    assert len(items) == 42
 diff --git a/tests/test_faults_eval.py b/tests/test_faults_eval.py
 new file mode 100644
-index 0000000..00cca38
+index 0000000..6c90d01
 --- /dev/null
 +++ b/tests/test_faults_eval.py
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,176 @@
 +"""Fault-injection tests for the Member C evaluation: every check must fire."""
 +import json
 +
@@ -2619,3 +3509,18 @@ index 0000000..00cca38
 +    _write_jsonl(tmp_path / "v2.vplan.jsonl", [_row("SKB-VP-01", "SKB-FUNC-01")] * 2)
 +    with pytest.raises(ReviewError, match="duplicate id"):
 +        build([tmp_path / "s.jsonl"], tmp_path / "v2.vplan.jsonl", None, tmp_path / "o", 1, (), False)
++
++
++def test_calibration_needs_a_visible_gap(mini):
++    """Equal edit rates for two flag levels must not count as calibrated."""
++    from src.review_common import index_by_id, load_jsonl  # noqa: F401
++    rows = _all_accepted(mini)
++    key = _key(mini)
++    # edit one high field in each v2 row and the low 'check' field: high and low rates end up close
++    for r in rows:
++        if key[r["item"]]["version"] == "v2":
++            r["stimulus_text"] = "completely different stimulus text here"
++            r["row_status"] = "major_edit"
++    assert _eval(mini, rows) == 0
++    report = (mini["dir"] / "res" / "eval_m2.md").read_text()
++    assert "Calibration (low > medium > high, each by at least 5%): **no**" in report

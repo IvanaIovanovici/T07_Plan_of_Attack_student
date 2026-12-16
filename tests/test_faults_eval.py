@@ -159,3 +159,18 @@ def test_pack_rejects_duplicate_row_ids(tmp_path):
     _write_jsonl(tmp_path / "v2.vplan.jsonl", [_row("SKB-VP-01", "SKB-FUNC-01")] * 2)
     with pytest.raises(ReviewError, match="duplicate id"):
         build([tmp_path / "s.jsonl"], tmp_path / "v2.vplan.jsonl", None, tmp_path / "o", 1, (), False)
+
+
+def test_calibration_needs_a_visible_gap(mini):
+    """Equal edit rates for two flag levels must not count as calibrated."""
+    from src.review_common import index_by_id, load_jsonl  # noqa: F401
+    rows = _all_accepted(mini)
+    key = _key(mini)
+    # edit one high field in each v2 row and the low 'check' field: high and low rates end up close
+    for r in rows:
+        if key[r["item"]]["version"] == "v2":
+            r["stimulus_text"] = "completely different stimulus text here"
+            r["row_status"] = "major_edit"
+    assert _eval(mini, rows) == 0
+    report = (mini["dir"] / "res" / "eval_m2.md").read_text()
+    assert "Calibration (low > medium > high, each by at least 5%): **no**" in report
