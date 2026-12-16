@@ -51,7 +51,8 @@ The M2 execution pipeline performs the following steps:
 2. Generates verification-plan rows and confidence flags or uses the bundled snapshots.
 3. Validates all approved requirements and generated verification-plan rows.
 4. Generates the traceability matrix and uncovered requirements report.
-5. Runs the automated test suite.
+5. Evaluates baseline v1 vs drafter v2 (`results/eval_m2.csv`, `results/eval_m2.md`); the blind-review part is added when `review/review_m2.csv` exists.
+6. Runs the automated test suite.
 
 ### Offline execution
 
@@ -86,6 +87,23 @@ Generate the traceability matrix:
 Generate the uncovered requirements report:
 
     python -c "from traceability.uncovered_report import generate_uncovered_report; generate_uncovered_report('data/approved.spec.jsonl', 'results/generated.vplan.jsonl', 'data/waivers.json', 'results/uncovered.csv')"
+
+Build the blind-review handoff (42 shuffled v1 + v2 rows, 6-row pilot, private key):
+
+    python src/build_review_pack.py --seed 2026
+
+Run the M2 evaluation (automatic part always; human part when `review/review_m2.csv` exists):
+
+    python src/eval_review.py
+
+Dry run of the evaluation on a SIMULATED review (never report these numbers):
+
+    python src/simulate_review.py --out review/SIMULATED_review_m2.csv
+    python src/eval_review.py --review review/SIMULATED_review_m2.csv --out-dir results/simulated --log logs/eval_simulated.log
+
+Run Member C evaluation tests (unit + fault injection):
+
+    python -m pytest tests/test_eval_review.py tests/test_faults_eval.py -v
 
 Run all automated tests:
 
@@ -135,6 +153,10 @@ The matrix generator also rejects duplicate verification-plan row IDs.
 | `logs/validate_generated.log` | Approved requirements and verification-plan validation |
 | `logs/traceability.log` | Traceability execution and coverage counts |
 | `logs/pytest.log` | Automated test results |
+| `results/eval_m2.csv` | M2 metrics, long format (section, version, field, metric, value, n) |
+| `results/eval_m2.md` | M2 evaluation report: v1 vs v2 comparison, coverage, blind-review results |
+| `results/eval_m2_items.csv`, `results/eval_m2_fields.csv` | Per-item and per-field review labels (after the blind review) |
+| `logs/eval_m2.log` | Evaluation run log |
 
 ## 7. Current Test Results
 
@@ -157,6 +179,8 @@ COVERED indicates structural traceability, not successful hardware verification 
 - `docs/M2.md` - Milestone 2 documentation.
 - `docs/MODEL.md` - Local model documentation.
 - `docs/innovation_plan.md` - Innovation plan.
+- `docs/innovation_note.md` - Innovation note (M2 draft) with the first measured comparison.
+- `review/REVIEWER_GUIDE.md` - Instructions for the external blind reviewer.
 - `DECISIONS.md` - Technical decisions and supporting evidence.
 - `ai-log/` - Individual AI-use logs.
 
@@ -164,4 +188,5 @@ COVERED indicates structural traceability, not successful hardware verification 
 
 - Full Linux/macOS execution has not yet been verified.
 - Fresh-unzip offline execution remains to be verified.
-- Blind review and comparative evaluation are pending.
+- The blind human review is pending: `review/m2_review_sheet.csv` must be returned as `review/review_m2.csv`. The automatic v1 vs v2 comparison is already measured (`results/eval_m2.md`).
+- `review/m2_review_key.csv` is git-ignored until the review is returned (public repository, DECISIONS D-31). It is regenerated identically by `python src/build_review_pack.py --seed 2026`.
